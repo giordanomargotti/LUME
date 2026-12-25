@@ -1,4 +1,9 @@
-# Lume · AntiChurn
+# Lume
+
+Due strumenti con lo stesso login: **AntiChurn** (`app.html`) per chi ha clienti, **Dove aprire un punto vendita** (`apertura.html`) per chi non li ha ancora.
+I due motori sono separati e non condividono funzioni.
+
+## AntiChurn
 
 "Conosci i tuoi clienti": scoring del rischio di churn, customer personas e mappa a esagoni.
 Login con Supabase (`index.html`), app in `app.html`. Tutti i calcoli girano nel browser: i dati dei clienti non vengono inviati a nessun server.
@@ -26,3 +31,23 @@ Metodo: componenti per famiglia = popolazione ÷ famiglie per sezione; famiglie 
 della sezione; somma per cella H3 di risoluzione 10 (circa 0,015 km²). Le sezioni senza civici con coordinate si
 distribuiscono per area. Escono file in `dati/istat/h3r10/`, da caricare su GitHub. L'app legge solo i riquadri dove
 ci sono clienti e toglie i clienti attivi cella per cella, nel browser.
+
+## Dove aprire un punto vendita
+Pagina `apertura.html`, motore `js/lume-apertura.js`, ricerca su OpenStreetMap `js/lume-osm.js`.
+
+Per ogni esagono H3 di risoluzione 9 (circa 0,11 km²) quattro variabili, ognuna in punteggio 0-100 (valore ÷ massimo del progetto):
+- famiglie nel bacino: Σ famiglie × ½^(distanza ÷ 500 m), entro 1,5 km;
+- famiglie conquistabili: famiglie nel bacino × quota, dove quota = media sulle categorie di w ÷ (w + concorrenti vicini + propri punti vicini);
+- passaggio pedonale: media di vie pedonali, negozi, fermate e stazioni, poli di attrazione, entro 500 m;
+- parcheggi: posti auto entro 500 m, massimo 400.
+
+Indice = media pesata. Classifica a turni: ogni zona scelta entra nella rete e il calcolo si ripete, con almeno 1 km tra due punti.
+
+Dati:
+- `dati/popolazione/` e `dati/comuni/` · abitanti 2021 per esagono e confini di tutti i comuni italiani, generati da `strumenti/popolazione_h3.py`
+- `dati/lume_apertura_facileit.xlsx` · file di prova Facile.it a Palermo, Roma e Napoli, generato da `strumenti/genera_prova_apertura.py` (concorrenti, negozi, fermate e posti auto simulati)
+- concorrenti e flussi reali: li cerca il browser di chi usa la pagina, dal servizio Overpass di Private.coffee; copia nel browser per 30 giorni
+- `strumenti/prova_apertura.cjs` · controlli del motore
+
+Licenze da rispettare: OpenStreetMap e stazioni Trainline ODbL (attribuzione, condivisione delle banche dati derivate); confini ISTAT CC BY.
+Griglia di popolazione: JRC ed Eurostat, tasselli da github.com/jgaffuri/europop100m; verificare le condizioni d'uso prima di un impiego commerciale.

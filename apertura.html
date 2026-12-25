@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lume · Dove aprire un punto vendita</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js"></script>
+<script src="js/lume-apertura.js"></script>
+<script src="js/lume-osm.js"></script>
+<style>
+  /* Stesso stile di app.html */
+  :root {
+    --white: #FFFFFF; --ink: #151412; --ink-2: #57524B; --ink-3: #8C867D; --line: #E4E0D9;
+    --cream: #F3EFE7; --cream-line: #DCD5C9; --night: #151412; --accent: #C2410C; --gold: #D4A843;
+    --sans: "Archivo", "Helvetica Neue", "Arial", sans-serif;
+    --mono: "JetBrains Mono", "SFMono-Regular", "Menlo", "Consolas", monospace;
+    --t-xs: 0.75rem; --t-s: 0.9375rem; --t-m: 1.125rem;
+    --t-l: clamp(1.5rem, 1.2rem + 1.1vw, 2rem); --t-xl: clamp(2rem, 1.4rem + 2.6vw, 3.25rem);
+    --t-xxl: clamp(2.75rem, 1.2rem + 6.2vw, 6.25rem);
+    color-scheme: light;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  body { margin: 0; background: var(--white); color: var(--ink); font-family: var(--sans); font-size: 1rem; line-height: 1.55; -webkit-font-smoothing: antialiased; }
+  h1, h2, h3, p { margin: 0; }
+  h1, h2, h3 { font-weight: 600; letter-spacing: -0.025em; line-height: 1.05; text-wrap: balance; }
+  a { color: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding-inline: 20px; }
+  @media (min-width: 760px) { .wrap { padding-inline: 48px; } }
+  .section { padding-block: clamp(48px, 6vw, 88px); border-top: 1px solid var(--line); }
+  .band-cream { background: var(--cream); }
+  .band-cream .section, .band-cream + .section { border-top: 0; }
+  .label { font-family: var(--mono); font-size: var(--t-xs); letter-spacing: 0.04em; color: var(--ink-3); }
+
+  .top { position: sticky; top: 0; z-index: 1000; background: rgba(255,255,255,0.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
+  .top-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 16px; }
+  .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; }
+  .brand svg { width: 22px; height: 26px; }
+  .brand b { font-weight: 700; font-size: 1.375rem; letter-spacing: -0.02em; color: var(--accent); }
+  .brand span { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); margin-left: 6px; }
+  .menu { display: flex; align-items: center; gap: 22px; font-size: var(--t-s); }
+  .menu a { text-decoration: none; color: var(--ink-2); }
+  .menu a:hover { color: var(--ink); }
+  .menu .cta { color: var(--ink); border: 1px solid var(--ink); padding: 8px 14px; }
+  .menu .cta:hover { background: var(--ink); color: var(--white); }
+  .utente { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
+  .esci { background: none; border: 0; font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); cursor: pointer; text-decoration: underline; }
+  @media (max-width: 960px) { .menu a:not(.cta), .utente { display: none; } .menu { gap: 14px; } }
+
+  .hero { padding-block: clamp(40px, 6vw, 88px) clamp(28px, 4vw, 48px); }
+  .hero h1 { font-size: var(--t-xxl); letter-spacing: -0.04em; line-height: 0.98; }
+  .hero-text { margin-top: clamp(20px, 3vw, 36px); font-size: clamp(1.125rem, 0.8rem + 1.1vw, 1.5rem); line-height: 1.4; letter-spacing: -0.01em; color: var(--ink-2); }
+  .hero-text span { display: block; }
+  .head { display: grid; gap: 12px; margin-bottom: clamp(24px, 3vw, 40px); }
+  .head h2 { font-size: var(--t-xl); }
+  .head p { color: var(--ink-2); font-size: var(--t-m); max-width: 78ch; }
+
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; background: var(--accent); color: #fff; text-decoration: none; font-size: var(--t-s); font-weight: 500; padding: 12px 18px; border: 0; cursor: pointer; font-family: var(--sans); text-align: center; }
+  .btn:hover { background: #A33608; }
+  .btn:disabled { background: var(--ink-3); cursor: wait; }
+  .btn.sec { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+  .btn.sec:hover, .btn.sec[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+  .link { font-size: var(--t-s); text-decoration: none; border-bottom: 1px solid var(--ink); padding-bottom: 1px; color: var(--ink); }
+  .azioni { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+
+  /* Progetto */
+  .progetto { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px clamp(28px, 4vw, 64px); align-items: start; }
+  .progetto > div { border-top: 1px solid var(--ink); padding-top: 16px; display: grid; gap: 16px; align-content: start; justify-items: start; }
+  .progetto h3 { font-size: var(--t-m); font-weight: 600; letter-spacing: -0.01em; }
+  .progetto p { font-size: var(--t-s); color: var(--ink-2); }
+  .campo { display: grid; gap: 6px; width: 100%; position: relative; }
+  .campo label { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); }
+  .campo input, .campo select, .agg input, .agg select { font-family: var(--sans); font-size: 1rem; color: var(--ink); background: var(--white); border: 1px solid var(--cream-line); border-radius: 0; padding: 11px 12px; width: 100%; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip-com { font-family: var(--sans); font-size: var(--t-s); background: var(--ink); color: var(--white); border: 0; padding: 6px 10px; cursor: pointer; }
+  .sugg { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; background: var(--white); border: 1px solid var(--cream-line); border-top: 0; display: grid; }
+  .sugg button { display: flex; justify-content: space-between; gap: 12px; text-align: left; background: none; border: 0; border-top: 1px solid var(--line); padding: 10px 12px; font-family: var(--sans); font-size: var(--t-s); cursor: pointer; color: var(--ink); }
+  .sugg button:hover, .sugg button:focus { background: var(--cream); }
+  .stato { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); line-height: 1.7; white-space: pre-line; margin-top: 20px; }
+  .stato .err { color: var(--accent); }
+  @media (max-width: 860px) { .progetto { grid-template-columns: 1fr; } }
+
+  /* Avviso sui dati */
+  .avviso { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 24px; align-items: center; border-left: 3px solid var(--accent); background: var(--cream); padding: 14px 18px; margin-bottom: 24px; font-size: var(--t-s); color: var(--ink-2); }
+  .avviso b { color: var(--ink); font-weight: 600; }
+  .avviso .barra { grid-column: 1 / -1; height: 4px; background: var(--cream-line); }
+  .avviso .barra i { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+  @media (max-width: 760px) { .avviso { grid-template-columns: 1fr; justify-items: start; } }
+
+  .seg { display: inline-flex; width: max-content; max-width: 100%; border: 1px solid var(--ink); flex-wrap: wrap; }
+  .seg button { font-family: var(--sans); font-size: var(--t-s); background: transparent; border: 0; padding: 9px 14px; cursor: pointer; color: var(--ink); }
+  .seg button + button { border-left: 1px solid var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+  .seg button:disabled { color: var(--ink-3); cursor: not-allowed; }
+  .comandi { display: flex; flex-wrap: wrap; gap: 14px 20px; justify-content: space-between; margin-bottom: 16px; }
+  #citta button { font-weight: 600; }
+
+  /* Mappa */
+  .mappa-riga { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: clamp(20px, 2.5vw, 36px); align-items: stretch; }
+  .mapwrap { display: grid; grid-template-rows: auto minmax(520px, 1fr); }
+  #mappa { background: #E9ECEE; border: 1px solid var(--line); border-top: 0; }
+  .legbox { background: var(--cream); padding: 12px 16px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 10px 28px; align-items: start; }
+  .legbox .mt { font-size: var(--t-m); font-weight: 600; letter-spacing: -0.01em; line-height: 1.15; }
+  .legbox .ms { font-size: var(--t-xs); color: var(--ink-2); font-family: var(--mono); line-height: 1.45; margin-top: 3px; }
+  .rampa { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; font-family: var(--mono); font-size: 0.6875rem; color: var(--ink-2); }
+  .rampa i { display: block; height: 12px; margin-bottom: 3px; }
+  .quattro { display: grid; grid-template-columns: 14px 1fr 14px 1fr; gap: 6px 8px; font-size: var(--t-xs); line-height: 1.35; align-items: center; }
+  .quattro i { width: 14px; height: 14px; display: block; }
+  .punti { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 18px; border-top: 1px solid var(--cream-line); padding-top: 8px; }
+  .punti button { display: grid; grid-template-columns: 18px auto auto; gap: 6px; align-items: center; background: none; border: 0; padding: 3px 0; font-family: var(--sans); font-size: var(--t-xs); color: var(--ink); cursor: pointer; text-align: left; }
+  .punti button span:last-child { font-family: var(--mono); color: var(--ink-2); }
+  .punti button[aria-pressed="false"] { color: var(--ink-3); text-decoration: line-through; }
+  .punti button[aria-pressed="false"] i { opacity: .25; }
+  .punti i { display: block; justify-self: center; }
+  .p-dot { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid #fff; box-shadow: 0 0 0 .5px var(--ink-3); }
+  .p-quad { width: 11px; height: 11px; background: var(--gold); border: 1.5px solid var(--ink); }
+  .p-via { width: 18px; height: 5px; background: var(--gold); border: 1px solid var(--ink); }
+  .p-staz { width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2.5px solid var(--ink); }
+  .pick { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font: 700 12px/22px var(--sans); text-align: center; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.35); }
+  .pick.su { background: var(--ink); }
+  .pv { width: 14px; height: 14px; background: var(--gold); border: 1.5px solid #151412; }
+  .top10 { display: grid; align-content: start; gap: 6px; border-top: 1px solid var(--ink); padding-top: 14px; }
+  .top10 h3 { font-size: var(--t-m); font-weight: 600; }
+  .top10-sub { font-size: var(--t-xs); color: var(--ink-3); font-family: var(--mono); margin-bottom: 6px; line-height: 1.5; }
+  .classifica { display: grid; border-top: 1px solid var(--cream-line); }
+  .classifica button { display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; text-align: left; background: none; border: 0; border-bottom: 1px solid var(--line); padding: 8px 4px; cursor: pointer; font-family: var(--sans); font-size: var(--t-s); color: var(--ink); line-height: 1.35; }
+  .classifica button:hover { background: var(--cream); }
+  .classifica button[aria-pressed="true"] { background: var(--cream); box-shadow: inset 3px 0 0 var(--accent); padding-left: 8px; }
+  .classifica b { font-variant-numeric: tabular-nums; color: var(--accent); font-size: var(--t-m); }
+  .classifica small { display: block; font-size: var(--t-xs); color: var(--ink-2); }
+  .sotto { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: center; margin-top: 16px; }
+  .sotto .label { color: var(--ink-2); }
+  @media (max-width: 900px) {
+    .mappa-riga { grid-template-columns: 1fr; }
+    .mapwrap { grid-template-rows: auto 66vh; }
+    .legbox { grid-template-columns: 1fr; }
+    .quattro { grid-template-columns: 14px 1fr; }
+    .punti { display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; }
+    .punti button { grid-template-columns: 18px 1fr auto; }
+  }
+  .leaflet-container { font-family: var(--sans); }
+  .leaflet-popup-content { font-size: 0.8125rem; line-height: 1.5; }
+  .leaflet-popup-content b { font-variant-numeric: tabular-nums; }
+  .leaflet-popup-content table td { padding: 3px 0 3px 12px; font-size: 0.75rem; }
+  .leaflet-popup-content table td:first-child { padding-left: 0; }
+  .agg { display: grid; gap: 8px; min-width: 210px; }
+  .agg input, .agg select { font-size: 0.875rem; padding: 8px; }
+  .togli { background: none; border: 0; padding: 0; font-family: var(--sans); font-size: 0.8125rem; color: var(--accent); text-decoration: underline; cursor: pointer; }
+
+  /* Scheda della zona */
+  .scheda { margin-top: 28px; border-top: 1px solid var(--ink); padding-top: 18px; display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr) minmax(0, 4fr); gap: 24px clamp(24px, 3vw, 48px); }
+  .sch-testa { display: grid; gap: 6px; align-content: start; }
+  .sch-testa h3 { font-size: var(--t-l); }
+  .sch-testa p { font-size: var(--t-s); color: var(--ink-2); }
+  .sch-ind { display: flex; align-items: baseline; gap: 10px; margin: 6px 0; }
+  .sch-ind b { font-size: var(--t-xl); font-weight: 600; letter-spacing: -0.03em; line-height: 1; color: var(--accent); font-variant-numeric: tabular-nums; }
+  .barre { display: grid; gap: 12px; align-content: start; }
+  .barra-v { display: grid; grid-template-columns: 1fr auto; gap: 3px 12px; font-size: var(--t-s); }
+  .barra-v span:nth-child(2) { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .barra-v div { grid-column: 1 / -1; height: 8px; background: var(--cream); }
+  .barra-v div i { display: block; height: 100%; background: #45A6A3; }
+  .barra-v small { grid-column: 1 / -1; font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
+  .dati-z { margin: 0; display: grid; grid-template-columns: 1fr auto; gap: 0; align-content: start; font-size: var(--t-s); }
+  .dati-z dt, .dati-z dd { border-bottom: 1px solid var(--line); padding: 6px 0; margin: 0; }
+  .dati-z dt { color: var(--ink-2); padding-right: 16px; }
+  .dati-z dd { text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .dati-z small { display: block; font-weight: 400; font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
+  @media (max-width: 960px) { .scheda { grid-template-columns: 1fr; } }
+
+  details.apri { border-top: 1px solid var(--ink); }
+  details.apri:last-of-type { border-bottom: 1px solid var(--ink); }
+  details.apri > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: 16px; font-size: var(--t-l); font-weight: 500; letter-spacing: -0.02em; padding: 18px 0; }
+  details.apri > summary::-webkit-details-marker { display: none; }
+  details.apri > summary::after { content: '+'; font-family: var(--mono); font-weight: 400; font-size: 1.5rem; color: var(--ink-3); }
+  details.apri[open] > summary::after { content: '−'; }
+  details.apri > summary:hover::after { color: var(--accent); }
+  details.apri[open] { padding-bottom: 28px; }
+  .pesi { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px 28px; }
+  .pesi label { display: grid; gap: 6px; font-size: var(--t-s); font-weight: 500; }
+  .pesi output { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); font-weight: 400; }
+  .pesi input[type="range"] { width: 100%; accent-color: var(--accent); }
+  .pesi input[type="number"] { font-family: var(--sans); font-size: 1rem; border: 1px solid var(--cream-line); padding: 8px 10px; width: 100%; }
+  @media (max-width: 860px) { .pesi { grid-template-columns: 1fr 1fr; } }
+
+  /* Confronto */
+  .matrice { display: grid; grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); gap: 28px clamp(24px, 4vw, 56px); align-items: start; }
+  .matrice .chart { position: relative; height: 420px; }
+  .classi { display: grid; gap: 14px; }
+  .classi div { display: grid; grid-template-columns: 16px 1fr auto; gap: 2px 12px; border-top: 1px solid var(--line); padding-top: 10px; font-size: var(--t-s); align-items: center; }
+  .classi i { width: 16px; height: 16px; display: block; }
+  .classi b { font-weight: 600; }
+  .classi span { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); }
+  .classi p { grid-column: 2 / -1; font-size: var(--t-s); color: var(--ink-2); }
+  @media (max-width: 860px) { .matrice { grid-template-columns: 1fr; } .matrice .chart { height: 340px; } }
+  .sub { font-size: var(--t-l); font-weight: 500; letter-spacing: -0.02em; margin: clamp(36px, 4vw, 56px) 0 12px; }
+  .sub-p { color: var(--ink-2); font-size: var(--t-s); max-width: 90ch; margin-bottom: 14px; }
+  .tab { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: var(--t-s); font-variant-numeric: tabular-nums; }
+  th { font-family: var(--mono); font-size: var(--t-xs); font-weight: 400; color: var(--ink-2); text-align: right; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--ink); vertical-align: bottom; line-height: 1.35; }
+  td { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); text-align: right; vertical-align: middle; }
+  .leaflet-container table { width: auto; } .leaflet-container td { border: 0; }
+  th.l, td.l { text-align: left; }
+  td small, th small { display: block; color: var(--ink-3); font-size: var(--t-xs); font-family: var(--mono); font-weight: 400; margin-top: 2px; }
+  th i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+  td.ind { font-size: var(--t-l); font-weight: 600; color: var(--accent); }
+  .comp { display: flex; height: 14px; width: 100%; min-width: 140px; background: var(--cream); }
+  .comp span { height: 100%; border-right: 2px solid var(--white); }
+  .comp span:last-child { border-right: 0; }
+
+  /* Calcolo */
+  .quote { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; margin: 0 0 24px; }
+  .quote div { border-top: 1px solid var(--ink); padding-top: 10px; display: grid; gap: 6px; align-content: start; }
+  .quote dt { font-weight: 600; font-size: var(--t-m); letter-spacing: -0.01em; }
+  .quote dd { margin: 0; font-size: var(--t-s); color: var(--ink-2); line-height: 1.45; }
+  .quote dd.formula { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink); background: var(--cream); padding: 6px 8px; line-height: 1.5; }
+  @media (max-width: 960px) { .quote { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .quote { grid-template-columns: 1fr; } }
+  .scala { display: grid; gap: 10px; margin: 10px 0 20px; }
+  .scala p { font-size: var(--t-s); color: var(--ink-2); line-height: 1.5; border-left: 2px solid var(--accent); padding: 2px 0 2px 14px; max-width: 78ch; }
+  .scala p:nth-child(2) { margin-left: clamp(12px, 3vw, 44px); }
+  .scala p:nth-child(3) { margin-left: clamp(24px, 6vw, 88px); }
+  .scala p:nth-child(4) { margin-left: clamp(36px, 9vw, 132px); }
+  .scala b { color: var(--ink); }
+  .esempio { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; font-size: var(--t-s); color: var(--ink-2); line-height: 1.55; max-width: 90ch; }
+  .esempio b { color: var(--ink); }
+  .formula-zona { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); margin-top: 12px; line-height: 1.7; }
+  .limiti p { font-size: var(--t-s); color: var(--ink-2); max-width: 90ch; margin-top: 10px; }
+
+  .foot { background: var(--night); }
+  .foot-inner { padding-block: 28px; font-family: var(--mono); font-size: 0.6875rem; line-height: 1.7; max-width: 120ch; color: #8C867D; }
+  .lavoro { position: fixed; inset: 0; background: rgba(255,255,255,.82); z-index: 3000; display: grid; place-items: center; font-family: var(--mono); font-size: var(--t-s); color: var(--ink); text-align: center; padding: 20px; }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-inner">
+    <a class="brand" href="#inizio" aria-label="Lume, inizio pagina">
+      <svg viewBox="0 0 40 44" aria-hidden="true">
+        <path d="M20 4 C20 4, 13 16, 13 24 C13 27.9, 16.1 31, 20 31 C23.9 31, 27 27.9, 27 24 C27 16, 20 4, 20 4 Z" fill="none" stroke="#151412" stroke-width="2"/>
+        <path d="M20 16 C20 16, 17 21, 17 24 C17 25.7, 18.3 27, 20 27 C21.7 27, 23 25.7, 23 24 C23 21, 20 16, 20 16 Z" fill="#D4A843"/>
+      </svg>
+      <b>lume.</b><span>Dove aprire</span>
+    </a>
+    <nav class="menu" aria-label="Sezioni">
+      <a href="#dati">Progetto</a><a href="#mappa-sez">Mappa</a><a href="#confronto">Confronto</a><a href="#calcolo">Calcolo</a>
+      <a class="cta" href="app.html">AntiChurn</a>
+      <span class="utente" id="utente"></span><button class="esci" id="esci" type="button">esci</button>
+    </nav>
+  </div>
+</header>
+
+<main id="inizio">
+  <section class="wrap hero">
+    <h1>Dove aprire un punto vendita</h1>
+    <p class="hero-text"><span>Per chi non ha ancora clienti: ogni zona della città riceve un indice da 0 a 100.</span> <span>Contano le famiglie, i concorrenti vicini, il passaggio pedonale e i parcheggi.</span></p>
+  </section>
+
+  <!-- PROGETTO -->
+  <section class="band-cream" id="dati">
+    <div class="section wrap">
+      <div class="head">
+        <h2>Dati del progetto</h2>
+        <p>Gli abitanti di tutti i comuni italiani sono già nella pagina. Concorrenti, vie pedonali, negozi, fermate e parcheggi si cercano su OpenStreetMap.</p>
+      </div>
+      <div class="progetto">
+        <div>
+          <h3>Esempio pronto</h3>
+          <p>Facile.it a Palermo, Roma e Napoli. I concorrenti sono società di luce e gas, banche, assicurazioni e telco che vendono luce e gas.</p>
+          <button class="btn" id="prova" type="button">Prova con Facile.it</button>
+          <p>Oppure carica un file con lo stesso formato.</p>
+          <div class="azioni">
+            <label class="btn sec" style="cursor:pointer">Carica un file Excel<input type="file" id="file" accept=".xlsx,.xls" hidden></label>
+            <a class="link" href="dati/lume_apertura_facileit.xlsx" download>Scarica il file di prova</a>
+          </div>
+        </div>
+        <div>
+          <h3>Nuovo progetto</h3>
+          <div class="campo">
+            <label for="comune">Comuni, fino a 5</label>
+            <input id="comune" type="text" autocomplete="off" placeholder="Scrivi il nome di un comune">
+            <div class="sugg" id="sugg" hidden></div>
+          </div>
+          <div class="chips" id="scelti" hidden></div>
+          <div class="campo"><label for="settore">Settore</label><select id="settore"></select></div>
+          <div class="campo"><label for="marchio">Il tuo marchio, se hai già punti aperti (facoltativo)</label><input id="marchio" type="text" autocomplete="off"></div>
+          <button class="btn" id="analizza" type="button">Analizza</button>
+        </div>
+      </div>
+      <p class="stato" id="stato" role="status"></p>
+    </div>
+  </section>
+
+  <div id="corpo" hidden>
+  <!-- MAPPA -->
+  <section class="section wrap" id="mappa-sez">
+    <div class="head">
+      <h2>Zone in cui aprire</h2>
+      <p id="map-sub"></p>
+    </div>
+    <div class="avviso" id="avviso" role="status"></div>
+    <div class="comandi">
+      <div class="seg" id="citta" role="group" aria-label="Comune"></div>
+      <div class="seg" id="layers" role="group" aria-label="Strato della mappa"></div>
+    </div>
+    <div class="mappa-riga">
+      <div class="mapwrap">
+        <div class="legbox">
+          <div><p class="mt" id="mt-t"></p><p class="ms" id="mt-s"></p></div>
+          <div id="legenda"></div>
+          <div class="punti" id="punti" role="group" aria-label="Punti sulla mappa"></div>
+        </div>
+        <div id="mappa"></div>
+      </div>
+      <aside class="top10">
+        <h3 id="top-tit">Le zone con l'indice più alto</h3>
+        <p class="top10-sub" id="top-sub"></p>
+        <div class="classifica" id="classifica"></div>
+      </aside>
+    </div>
+    <div class="sotto">
+      <button class="btn sec" id="aggiungi" type="button" aria-pressed="false">Aggiungi un punto</button>
+      <button class="btn" id="scarica" type="button">Scarica l'analisi (Excel)</button>
+      <span class="label" id="agg-nota">Aggiungi o togli concorrenti e punti già aperti direttamente sulla mappa.</span>
+    </div>
+    <div class="scheda" id="scheda" aria-live="polite"></div>
+    <details class="apri" style="margin-top:32px" id="parametri">
+      <summary>Pesi e parametri</summary>
+      <div class="pesi" id="pesi"></div>
+    </details>
+  </section>
+
+  <!-- CONFRONTO -->
+  <section class="section wrap" id="confronto">
+    <div class="head">
+      <h2>Domanda e concorrenza</h2>
+      <p>Ogni punto è una zona <span id="mat-citta"></span>. Più a destra: più famiglie nel bacino. Più in alto: quota conquistabile più ampia, perché i concorrenti vicini sono pochi.</p>
+    </div>
+    <p class="sub-p" id="mat-vuoto" hidden>Disponibile quando ci sono i concorrenti: si cercano su OpenStreetMap, si aggiungono sulla mappa o si caricano da Excel.</p>
+    <div class="matrice" id="mat">
+      <div class="chart"><canvas id="g-matrice" role="img" aria-label="Zone per famiglie nel bacino e quota conquistabile"></canvas></div>
+      <div class="classi" id="classi"></div>
+    </div>
+    <h3 class="sub">Confronto tra i comuni</h3>
+    <div class="tab" id="tab-citta"></div>
+  </section>
+
+  <!-- CALCOLO -->
+  <section class="section wrap" id="calcolo">
+    <div class="head">
+      <h2>Come si calcola l'indice di apertura</h2>
+      <p>L'indice è un algoritmo a punteggio: per ogni zona valuta quattro variabili e le riassume in un numero da 0 a 100.</p>
+    </div>
+    <dl class="quote">
+      <div><dt>Famiglie nel bacino</dt><dd class="formula">somma di: famiglie × ½ ^ (distanza ÷ <span data-p="meta"></span> m)</dd><dd>Famiglie residenti entro <span data-p="raggio"></span> m. Chi abita a <span data-p="meta"></span> metri vale la metà di chi abita accanto.</dd></div>
+      <div><dt>Famiglie conquistabili</dt><dd class="formula">famiglie nel bacino × quota conquistabile</dd><dd>La quota scende con il numero e la vicinanza dei concorrenti, categoria per categoria. Con un solo concorrente alla stessa distanza è la metà.</dd></div>
+      <div><dt>Passaggio pedonale</dt><dd class="formula">media di: vie pedonali, negozi, fermate, poli (ognuno ÷ il suo massimo)</dd><dd>Entro 500 m; il peso si dimezza ogni 150 m e una stazione vale 10 fermate. È una stima da ciò che attira persone, non un conteggio.</dd></div>
+      <div><dt>Parcheggi</dt><dd class="formula">posti auto entro 500 m, pesati per distanza, massimo 400</dd><dd>Il peso si dimezza ogni 150 m. Oltre 400 posti il vantaggio non cresce.</dd></div>
+    </dl>
+    <div class="scala">
+      <p><b>Zone.</b> Il territorio è diviso in esagoni di circa 0,11 km², 370 metri da un centro all'altro. Si valutano quelli con almeno 20 famiglie.</p>
+      <p><b>Punteggio 0-100.</b> Valore della zona ÷ valore più alto tra le zone di tutti i comuni del progetto × 100. Il massimo è comune, quindi gli indici di città diverse si possono confrontare.</p>
+      <p><b>Indice.</b> Media dei punteggi disponibili, con i pesi scelti. In partenza i pesi sono uguali.</p>
+      <p><b>Classifica a turni.</b> La zona migliore entra nella rete e il calcolo si ripete: le famiglie vicine sono già servite, quindi le zone accanto perdono punti. Tra due aperture restano almeno <span data-p="distanza"></span> metri.</p>
+    </div>
+    <p class="esempio"><b>Esempio.</b> Una zona con 60 punti di famiglie, 40 di famiglie conquistabili, 50 di passaggio e 70 di parcheggi ha indice (60 + 40 + 50 + 70) ÷ 4 = 55.</p>
+    <div id="top5"></div>
+    <details class="apri" style="margin-top:36px">
+      <summary>Dati usati e limiti</summary>
+      <div class="tab" id="fonti"></div>
+      <div class="limiti">
+        <p>L'indice ordina le zone, non prevede le vendite. Prima di firmare un contratto servono un sopralluogo e un conteggio dei passaggi davanti al locale.</p>
+        <p>Gli abitanti sono i residenti del 2021: chi lavora o studia in zona entra solo attraverso fermate, negozi e poli di attrazione. Affitti e locali liberi non sono nell'analisi.</p>
+        <p>OpenStreetMap è compilata da volontari e può non avere tutti i punti, soprattutto negozi di energia e agenzie. Quelli mancanti si aggiungono sulla mappa o nel file Excel.</p>
+      </div>
+    </details>
+  </section>
+  </div>
+</main>
+
+<footer class="foot"><div class="wrap foot-inner">
+  lume. Dove aprire un punto vendita · i calcoli avvengono nel browser. A OpenStreetMap arrivano solo il riquadro del comune e i tipi di attività da cercare.<br>
+  Abitanti: griglia a 100 metri del censimento 2021, Commissione europea (JRC) ed Eurostat · Confini: ISTAT (CC BY), via openpolis · Stazioni: Trainline (ODbL) · Concorrenti e flussi: © OpenStreetMap contributors (ODbL), servizio Overpass di Private.coffee · Griglia esagonale H3 (Apache 2.0) · Mappa: Esri, HERE, Garmin, © OpenStreetMap.
+</div></footer>
+
+<div class="lavoro" id="lavoro" hidden></div>
+
+<script>
+// ───────────────────────── accesso (stesso login di Lume)
+const SUPABASE_URL = 'https://bejcehbawytcwifvuobd.supabase.co'
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlamNlaGJhd3l0Y3dpZnZ1b2JkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MjUyNjMsImV4cCI6MjA5MjEwMTI2M30._OssTkFRKTuvbz-7aGDRiWGgTnK5hb6d2WerkPbkYfM'
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+sb.auth.getSession().then(({ data }) => {
+  if (!data.session) { location.href = 'index.html'; return }
+  document.getElementById('utente').textContent = data.session.user.email
+})
+document.getElementById('esci').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html' }
+
+// ───────────────────────── utilità
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
+const LA = window.LumeApertura, OSM = window.LumeOSM
+const fmt = (v, d = 0) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' })
+const pct = (v, d = 0) => v == null || isNaN(v) ? '—' : fmt(v * 100, d) + '%'
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+const num = v => { if (v == null || v === '') return null; const n = typeof v === 'number' ? v : parseFloat(String(v).replace(',', '.')); return isNaN(n) ? null : n }
+const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '')
+const TEAL = ['#CDEFEE', '#A3DCDA', '#73C3C0', '#45A6A3', '#227F7B', '#125D5A']
+const COL_CAT = ['#5B21B6', '#B7861F', '#3B82F6', '#A61E4D', '#151412']                    // concorrenti, ordine fisso
+const COL_VAR = { famiglie: '#008F87', conquistabili: '#9A7A0A', passaggio: '#C2367A', parcheggi: '#6A55C8' }
+const VAR = { famiglie: 'Famiglie nel bacino', conquistabili: 'Famiglie conquistabili', passaggio: 'Passaggio pedonale', parcheggi: 'Parcheggi' }
+const CLASSI = {
+  libero: ['#C2410C', 'Spazio libero', 'molte famiglie, pochi concorrenti'],
+  conteso: ['#D4A843', 'Mercato conteso', 'molte famiglie, molti concorrenti'],
+  debole: ['#D9D1C4', 'Poco mercato', 'poche famiglie, pochi concorrenti'],
+  saturo: ['#8C867D', 'Zona satura', 'poche famiglie, molti concorrenti'],
+}
+Chart.defaults.font.family = '"Archivo", "Helvetica Neue", Arial, sans-serif'
+Chart.defaults.font.size = 12
+Chart.defaults.color = '#57524B'
+Chart.defaults.borderColor = '#EEEBE5'
+Chart.defaults.plugins.tooltip.backgroundColor = '#151412'
+const S = { D: null, R: null, c: null, z: null, strato: 'indice', P: { pesi: { famiglie: 1, conquistabili: 1, passaggio: 1, parcheggi: 1 } }, spenti: new Set() }
+const fase = async t => { $('#lavoro').hidden = !t; $('#lavoro').textContent = t || ''; await new Promise(r => setTimeout(r, 30)) }
+function stato(t, errore) { $('#stato').innerHTML = errore ? `<span class="err">${esc(t)}</span>` : esc(t) }
+const memo = new Map()
+const leggi = p => { if (!memo.has(p)) memo.set(p, fetch(p).then(r => r.ok ? r.json() : null).catch(() => { memo.delete(p); return null })); return memo.get(p) }
+const conConc = () => S.D.concorrenti.length > 0
+const energia = () => S.D.citta.some(c => c.tasso)      // il tasso di cambio fornitore vale solo per il settore energia
+
+// ───────────────────────── dati: componenti per famiglia (ISTAT) e tasso di cambio fornitore (ARERA, dati 2025)
+const COMPONENTI = { '058': 2.08, '063': 2.57, '082': 2.36 }, COMPONENTI_ITALIA = 2.21
+const tassoRegione = cod => { const p = +cod.slice(0, 3); return p >= 81 && p <= 89 ? .226 : p >= 61 && p <= 65 ? .225 : p >= 56 && p <= 60 ? .19 : .208 }
+
+function vuoto(nome, citta, celle, categorie) {
+  return { nome, citta, celle, categorie, concorrenti: [], aperti: [], vie: [], stazioni: [], poli: [], quartieri: [], fonte: 'vuoto' }
+}
+function leggiFogli(buf) {
+  const wb = XLSX.read(buf, { type: 'array', dense: true }), F = {}
+  for (const n of wb.SheetNames) F[norm(n)] = XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: null })
+    .map(r => { const o = {}; for (const c in r) o[norm(String(c).split('(')[0])] = r[c]; return o })
+  return F
+}
+async function daFile(F) {
+  const righe = (F.citta || F.comuni || []).filter(c => c.comune)
+  if (!righe.length) throw new Error('Manca il foglio Citta con la colonna comune.')
+  const I = await leggi('dati/comuni/indice.json'), alias = new Map()
+  const com = righe.map(c => {
+    const cod = c.codice_istat ? String(c.codice_istat).padStart(6, '0') : null, n = String(c.comune).trim()
+    const r = I.find(x => cod ? x[2] === cod : x[0].toLowerCase() === n.toLowerCase())
+    if (!r) throw new Error(`Comune non trovato: ${n}.`)
+    alias.set(n, r[0]); alias.set(r[0], r[0])
+    return { nome: r[0], sigla: r[1], cod: r[2], componenti: num(c.componenti_famiglia) || COMPONENTI[r[2].slice(0, 3)] || COMPONENTI_ITALIA, tasso: num(c.tasso_cambio_fornitore) }
+  })
+  const pos = r => ({ lat: num(r.lat), lon: num(r.lon) }), ok = r => num(r.lat) != null && num(r.lon) != null, nomeCom = v => v == null ? '' : alias.get(String(v).trim()) || ''
+  let B
+  if (F.zone?.length && F.zone[0].zona_h3) {
+    const citta = []
+    for (const c of com) { const k = await leggi(`dati/comuni/confini/${c.cod.slice(0, 3)}.json`), a = k[c.cod], b = LA.riquadro(a); citta.push({ ...c, confine: a, lat: (b[0] + b[2]) / 2, lon: (b[1] + b[3]) / 2 }) }
+    B = { citta, celle: F.zone.filter(z => z.zona_h3).map(z => { const [lat, lon] = h3.cellToLatLng(z.zona_h3); return { z: z.zona_h3, citta: nomeCom(z.comune), lat, lon, ab: num(z.abitanti) || 0, negozi: num(z.negozi) || 0, fermate: num(z.fermate) || 0, posti: num(z.posti_auto) || 0 } }) }
+  } else B = await LA.abitanti(com, leggi)
+  const par = Object.fromEntries((F.progetto || []).map(r => [r.parametro, r.valore]))
+  const D = vuoto(String(par.nome_progetto || 'Progetto'), B.citta, B.celle, (F.categorie || []).filter(c => c.categoria).map(c => OSM.categoria(c.categoria, c.tag_osm, c.marchi, c.filtro, num(c.peso) ?? 1)))
+  D.marchio = String(par.marchio ?? par.nome_progetto ?? '').trim()
+  D.concorrenti = (F.concorrenti || []).filter(ok).map(r => ({ marchio: r.marchio || 'senza nome', categoria: r.categoria || 'Concorrenti', citta: nomeCom(r.comune), ...pos(r), fonte: r.fonte }))
+  for (const x of D.concorrenti) if (!D.categorie.some(c => c.nome === x.categoria)) D.categorie.push(OSM.categoria(x.categoria))
+  if (!D.categorie.length) D.categorie = OSM.settore(Object.keys(OSM.SETTORI)[0])
+  D.aperti = (F.punti_aperti || []).filter(ok).map(r => ({ nome: r.nome || 'Punto già aperto', citta: nomeCom(r.comune), ...pos(r), fonte: r.fonte }))
+  for (const r of F.flussi || []) {
+    const t = String(r.tipo || '').toLowerCase()
+    if (r.percorso) { const p = String(r.percorso).split(';').map(q => q.trim().split(/\s+/).map(Number)).filter(q => q.length === 2 && q.every(isFinite)); if (p.length > 1) D.vie.push({ nome: r.nome || '', pedonale: t !== 'via commerciale', punti: p, peso: num(r.intensita) || 1, fonte: r.fonte }) }
+    else if (!ok(r)) continue
+    else (t === 'stazione' ? D.stazioni : D.poli).push({ nome: r.nome || '', tipo: t, ...pos(r), peso: num(r.intensita) || 1, fonte: r.fonte })
+  }
+  D.quartieri = (F.quartieri || []).filter(ok).map(r => ({ nome: r.nome, ...pos(r) }))
+  D.fonte = D.concorrenti.some(x => /simulat/i.test(x.fonte || '')) ? 'prova' : D.concorrenti.some(x => /openstreetmap/i.test(x.fonte || '')) ? 'osm' : D.concorrenti.length || D.vie.length ? 'file' : 'vuoto'
+  const P = { pesi: {} }, m = (k, a) => { const v = num(par[a]); if (v > 0) P[k] = v }
+  m('raggio', 'raggio_bacino'); m('meta', 'dimezzamento_famiglie'); m('metaPasso', 'dimezzamento_passaggio'); m('distanza', 'distanza_minima'); m('famiglieMin', 'famiglie_minime')
+  for (const [k, a] of [['famiglie', 'peso_famiglie'], ['conquistabili', 'peso_conquistabili'], ['passaggio', 'peso_passaggio'], ['parcheggi', 'peso_parcheggi']]) P.pesi[k] = num(par[a]) ?? 1
+  return { D, P }
+}
+
+// ───────────────────────── avvio
+async function mostra(D, P) {
+  S.D = D; S.P = { ...S.P, ...P, pesi: { ...S.P.pesi, ...(P?.pesi || {}) } }; S.c = null; S.z = null; S.spenti.clear(); S.errore = null
+  await fase('Calcolo dell\'indice…')
+  $('#corpo').hidden = false
+  calcola(true); disegnaPesi()
+  await fase('')
+  $('#mappa-sez').scrollIntoView()
+}
+async function avviaFile(buf, nome) {
+  try {
+    await fase('Lettura del file Excel…')
+    const { D, P } = await daFile(leggiFogli(buf))
+    await mostra(D, P)
+    stato(`${nome}: ${D.citta.map(c => c.nome).join(', ')} · ${fmt(D.concorrenti.length)} concorrenti · ${fmt(D.aperti.length)} punti già aperti.`)
+  } catch (e) { console.warn(e); await fase(''); stato('File non leggibile. ' + e.message, true) }
+}
+$('#file').onchange = async e => { const f = e.target.files[0]; e.target.value = ''; if (f) avviaFile(await f.arrayBuffer(), f.name) }
+$('#prova').onclick = async () => {
+  await fase('Caricamento dell\'esempio…')
+  const r = await fetch('dati/lume_apertura_facileit.xlsx')
+  if (!r.ok) { await fase(''); stato('File di prova non trovato.', true); return }
+  avviaFile(await r.arrayBuffer(), 'Facile.it, dati di prova')
+}
+
+// nuovo progetto: comuni, settore, marchio
+const scelti = []
+$('#settore').innerHTML = Object.keys(OSM.SETTORI).map(s => `<option>${esc(s)}</option>`).join('')
+function disegnaScelti() {
+  $('#scelti').hidden = !scelti.length
+  $('#scelti').innerHTML = scelti.map((c, i) => `<button type="button" class="chip-com" data-i="${i}" aria-label="Togli ${esc(c.nome)}">${esc(c.nome)} ×</button>`).join('')
+  $$('#scelti button').forEach(b => b.onclick = () => { scelti.splice(+b.dataset.i, 1); disegnaScelti() })
+}
+let ultimi = []
+$('#comune').onfocus = () => leggi('dati/comuni/indice.json')
+$('#comune').oninput = async () => {
+  const q = norm($('#comune').value), I = await leggi('dati/comuni/indice.json')
+  if (q.length < 2 || !I) { $('#sugg').hidden = true; ultimi = []; return }
+  if (q !== norm($('#comune').value)) return
+  ultimi = [...I.filter(r => norm(r[0]) === q), ...I.filter(r => norm(r[0]).startsWith(q) && norm(r[0]) !== q)].slice(0, 7)
+  $('#sugg').innerHTML = ultimi.map((r, i) => `<button type="button" data-i="${i}"><span>${esc(r[0])} (${r[1]})</span><span class="label">${fmt(r[3])} abitanti</span></button>`).join('')
+  $('#sugg').hidden = !ultimi.length
+  $$('#sugg button').forEach(b => b.onclick = () => prendi(ultimi[+b.dataset.i]))
+}
+$('#comune').onkeydown = e => { if (e.key === 'Enter' && ultimi.length) { e.preventDefault(); prendi(ultimi[0]) } else if (e.key === 'Escape') $('#sugg').hidden = true }
+document.addEventListener('click', e => { if (!e.target.closest('.campo')) $('#sugg').hidden = true })
+function prendi(r) {
+  if (scelti.length < 5 && !scelti.some(c => c.cod === r[2])) scelti.push({ nome: r[0], sigla: r[1], cod: r[2] })
+  $('#comune').value = ''; $('#sugg').hidden = true; ultimi = []; disegnaScelti()
+}
+$('#analizza').onclick = async () => {
+  if (!scelti.length && ultimi.length) prendi(ultimi[0])
+  if (!scelti.length) { stato('Scegli almeno un comune.', true); $('#comune').focus(); return }
+  if (S.cerca) return
+  const nomi = scelti.map(c => c.nome), set = $('#settore').value, primo = set === Object.keys(OSM.SETTORI)[0]
+  try {
+    await fase('Lettura degli abitanti…')
+    const B = await LA.abitanti(scelti.map(c => ({ ...c, nome: nomi.filter(n => n === c.nome).length > 1 ? `${c.nome} (${c.sigla})` : c.nome,
+      componenti: COMPONENTI[c.cod.slice(0, 3)] || COMPONENTI_ITALIA, tasso: primo ? tassoRegione(c.cod) : null })), leggi)
+    const D = vuoto($('#marchio').value.trim() || set, B.citta, B.celle, OSM.settore(set)); D.marchio = $('#marchio').value.trim()
+    await mostra(D, {}); stato(`${nomi.join(', ')} · ${set}`)
+  } catch (e) { console.warn(e); await fase(''); stato(e.message, true); return }
+  cercaReali()
+}
+
+// ───────────────────────── ricerca su OpenStreetMap
+async function cercaReali() {
+  if (S.cerca) return
+  const D = S.D; S.cerca = { i: 0, n: 1, t: 'avvio' }; S.errore = null; disegnaAvviso()
+  try {
+    const N = await OSM.cerca(D, D.marchio, (i, n, t) => { S.cerca = { i, n, t }; disegnaAvviso() })
+    if (S.D === D) { S.D = N; S.z = null; S.cerca = null; calcola(true); disegnaPesi() }
+  } catch (e) { console.warn(e); if (S.D === D) S.errore = e.message }
+  S.cerca = null; disegnaAvviso()
+}
+function disegnaAvviso() {
+  const a = $('#avviso'), f = S.D.fonte, bot = t => `<button class="btn" id="reali" type="button">${t}</button>`
+  a.hidden = false
+  if (S.cerca) a.innerHTML = `<span><b>Ricerca su OpenStreetMap, ${S.cerca.i + 1} di ${S.cerca.n}.</b> ${esc(S.cerca.t)}. Può richiedere qualche minuto: lascia aperta la pagina.</span><div class="barra"><i style="width:${(S.cerca.i + .3) / S.cerca.n * 100}%"></i></div>`
+  else if (S.errore) a.innerHTML = `<span><b>Ricerca non riuscita.</b> ${esc(S.errore)} ${f === 'vuoto' ? 'Per ora la mappa usa solo le famiglie.' : 'La mappa mostra ancora i dati di prima.'}</span>${bot('Riprova')}`
+  else if (f === 'prova') a.innerHTML = `<span><b>Concorrenti, negozi, fermate e posti auto sono simulati.</b> Reali: abitanti, stazioni, vie pedonali principali e punti già aperti.</span>${bot('Cerca i dati reali su OpenStreetMap')}`
+  else if (f === 'vuoto') a.innerHTML = `<span><b>La mappa usa solo le famiglie.</b> Mancano concorrenti, passaggio e parcheggi.</span>${bot('Cerca su OpenStreetMap')}`
+  else if (f === 'osm') a.innerHTML = `<span><b>Dati reali da OpenStreetMap:</b> ${S.D.concorrenti.length ? fmt(S.D.concorrenti.length) + ' concorrenti' : 'nessun concorrente trovato, aggiungili sulla mappa'}, ${fmt(S.D.vie.filter(v => v.pedonale).length)} vie pedonali, ${fmt(S.D.celle.reduce((s, c) => s + c.negozi, 0))} negozi e locali, ${fmt(S.D.celle.reduce((s, c) => s + c.posti, 0))} posti auto. Scarica l'Excel per non ripetere la ricerca.</span>`
+  else a.hidden = true
+  if ($('#reali')) $('#reali').onclick = cercaReali
+}
+
+// ───────────────────────── calcolo e disegno
+function calcola(primo) {
+  S.R = LA.analizza(S.D, S.P)
+  S.c = S.R.citta.find(c => c.nome === S.c?.nome) || S.R.citta[0]
+  const gia = S.z && S.R.zone.find(z => z.z === S.z.z); S.z = gia || S.c.scelte[0]?.zona || null
+  $$('[data-p]').forEach(e => { e.textContent = fmt(S.R.P[e.dataset.p]) })
+  disegna(primo)
+}
+function disegna(centra) {
+  const c = S.c, D = S.D
+  $('#map-sub').textContent = `${D.nome}: ${S.R.citta.map(x => x.nome).join(', ')}. Le zone numerate sono le ${c.scelte.length} con l'indice più alto, ad almeno ${fmt(S.R.P.distanza)} metri l'una dall'altra e dai punti già aperti.`
+  $('#citta').innerHTML = S.R.citta.map(x => `<button type="button" aria-pressed="${x === c}">${esc(x.nome)}</button>`).join('')
+  $$('#citta button').forEach((b, i) => b.onclick = () => { S.c = S.R.citta[i]; S.z = S.c.scelte[0]?.zona || null; disegna(true) })
+  disegnaAvviso(); disegnaMappa(centra); disegnaClassifica(); disegnaScheda(); disegnaMatrice(); disegnaCitta(); disegnaTop5(); disegnaFonti()
+}
+const luogo = z => z.vicino ? 'vicino a ' + z.vicino : z.nota || ''
+const quantiConc = n => n ? `${fmt(n)} concorrent${n === 1 ? 'e' : 'i'} entro 500 m` : 'nessun concorrente entro 500 m'
+const annue = (f, c) => c.tasso ? f * c.tasso : f
+const scelta = z => S.c.scelte.find(s => s.zona === z)
+
+const STRATI = [
+  ['indice', 'Dove aprire', 'indice di apertura, da 0 a 100', z => z.indice, v => fmt(v)],
+  ['classe', 'Domanda e concorrenza', 'famiglie nel bacino e quota conquistabile'],
+  ['famiglie', 'Famiglie', 'famiglie nel bacino, pesate per distanza', z => z.v.famiglie, v => fmt(v)],
+  ['conquistabili', 'Conquistabili', 'famiglie del bacino al netto dei concorrenti', z => z.v.conquistabili, v => fmt(v)],
+  ['passaggio', 'Passaggio pedonale', 'vie pedonali, negozi, fermate e poli, da 0 a 100', z => z.punti.passaggio, v => fmt(v)],
+  ['parcheggi', 'Parcheggi', 'posti auto a pochi minuti a piedi', z => z.v.parcheggi, v => fmt(v)],
+]
+let mappa, L_ = {}
+const coprenza = () => (mappa.getZoom() >= 13.5 ? .52 : .86) - (S.strato === 'classe' ? .06 : 0)
+const raggioPunto = () => { const z = mappa.getZoom(); return z < 11.75 ? 2.4 : z < 13 ? 3.4 : 4.6 }
+function disegnaMappa(centra) {
+  const c = S.c, D = S.D, b = LA.riquadro(c.confine), vicino = p => p.lat > b[0] - .015 && p.lat < b[2] + .015 && p.lon > b[1] - .02 && p.lon < b[3] + .02
+  if (!mappa) {
+    mappa = L.map('mappa', { preferCanvas: true, zoomSnap: 0.25, zoomControl: false }).setView([c.lat, c.lon], 11)
+    L.control.zoom({ position: 'topright' }).addTo(mappa)
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',
+      { maxZoom: 18, maxNativeZoom: 16, attribution: 'Esri, HERE, Garmin, © OpenStreetMap contributors' }).addTo(mappa)
+    L.control.scale({ imperial: false, position: 'bottomright', maxWidth: 120 }).addTo(mappa)
+    mappa.on('click', e => { if (S.aggiungi) formPunto(e.latlng) })
+    mappa.on('zoomend', () => { const q = raggioPunto(); for (const l of [L_.conc, L_.luoghi]) l?.eachLayer(x => x.setRadius(q)); const o = coprenza(); if (L_.hex && o !== S.op) { S.op = o; L_.hex.eachLayer(x => x.setStyle({ fillOpacity: o })) } })
+  }
+  mappa.closePopup()
+  Object.values(L_).forEach(l => mappa.removeLayer(l)); L_ = {}
+  const senza = k => (k === 'passaggio' || k === 'parcheggi') && !(S.R.max[k] > 0) || (k === 'classe' || k === 'conquistabili') && !conConc()
+  if (senza(S.strato)) S.strato = 'indice'
+  $('#layers').innerHTML = STRATI.map(([k, t]) => `<button type="button" data-k="${k}" aria-pressed="${k === S.strato}" ${senza(k) ? 'disabled' : ''}>${t}</button>`).join('')
+  $$('#layers button').forEach(x => x.onclick = () => {
+    S.strato = x.dataset.k; S.spenti.clear()
+    if (['famiglie', 'passaggio', 'parcheggi'].includes(S.strato)) D.categorie.forEach(c => S.spenti.add('c:' + c.nome))
+    disegnaMappa()
+  })
+  const [k, tit, sott, val, et] = STRATI.find(s => s[0] === S.strato)
+  $('#mt-t').textContent = tit; $('#mt-s').textContent = sott
+
+  // esagoni
+  let colore
+  if (k === 'classe') {
+    colore = z => CLASSI[z.classe][0]
+    $('#legenda').innerHTML = `<div class="quattro">${Object.values(CLASSI).map(([col, n, d]) => `<i style="background:${col}"></i><span><b>${n}</b>, ${d}</span>`).join('')}</div>`
+  } else {
+    const v = c.zone.map(val).sort((x, y) => x - y), so = [...new Set([1, 2, 3, 4, 5].map(i => v[Math.floor(v.length * i / 6)]))].filter(x => x > v[0])
+    const n = so.length + 1, col = i => TEAL[n === 1 ? 5 : Math.round(i * 5 / (n - 1))]
+    colore = z => { const x = val(z); let i = 0; while (i < so.length && x >= so[i]) i++; return col(i) }
+    $('#legenda').innerHTML = `<div class="rampa">${[...Array(n).keys()].map(i => `<span><i style="background:${col(i)}"></i>${i ? et(so[i - 1]) : et(v[0])}</span>`).join('')}</div>`
+  }
+  L_.hex = L.layerGroup().addTo(mappa); const op = S.op = coprenza()
+  for (const z of c.zone) L.polygon(h3.cellToBoundary(z.z), { color: '#FFFFFF', weight: 0.6, fillColor: colore(z), fillOpacity: op, bubblingMouseEvents: false })
+    .on('click', e => S.aggiungi ? formPunto(e.latlng) : scegli(z, true)).addTo(L_.hex)
+  L_.conf = L.polyline(c.confine, { color: '#57524B', weight: 1.2, dashArray: '4 3', interactive: false }).addTo(mappa)
+
+  // punti e linee, accesi e spenti dalla legenda
+  const acceso = n => !S.spenti.has(n), voci = []
+  const vie = D.vie.filter(v => v.pedonale && v.punti.some(p => vicino({ lat: p[0], lon: p[1] }))), luoghi = [...D.stazioni, ...D.poli].filter(vicino)
+  if (vie.length) voci.push(['vie', '<i class="p-via"></i>', 'Vie pedonali', vie.length])
+  if (luoghi.length) voci.push(['luoghi', '<i class="p-staz"></i>', 'Stazioni e poli', luoghi.length])
+  const conc = D.concorrenti.filter(vicino)
+  D.categorie.forEach((x, i) => { const n = conc.filter(p => p.categoria === x.nome).length; if (n) voci.push(['c:' + x.nome, `<i class="p-dot" style="background:${COL_CAT[Math.min(i, 4)]}"></i>`, x.nome, n]) })
+  const mie = D.aperti.filter(vicino); if (mie.length) voci.push(['aperti', '<i class="p-quad"></i>', 'Già aperti', mie.length])
+  $('#punti').hidden = !voci.length
+  $('#punti').innerHTML = voci.map(([id, ic, n, q]) => `<button type="button" data-id="${esc(id)}" aria-pressed="${acceso(id)}">${ic}<span>${esc(n)}</span><span>${fmt(q)}</span></button>`).join('')
+  $$('#punti button').forEach(x => x.onclick = () => { const i = x.dataset.id; S.spenti.has(i) ? S.spenti.delete(i) : S.spenti.add(i); disegnaMappa() })
+  if (acceso('vie')) { L_.vie = L.layerGroup().addTo(mappa); for (const v of vie) { L.polyline(v.punti, { color: '#151412', weight: 5, interactive: false }).addTo(L_.vie); L.polyline(v.punti, { color: '#D4A843', weight: 3, bubblingMouseEvents: false }).bindTooltip(esc(v.nome || 'via pedonale')).addTo(L_.vie) } }
+  if (acceso('luoghi')) { L_.luoghi = L.layerGroup().addTo(mappa); for (const p of luoghi) L.circleMarker([p.lat, p.lon], { radius: raggioPunto(), color: '#151412', weight: 1.8, fillColor: '#fff', fillOpacity: 1, bubblingMouseEvents: false }).bindTooltip(esc(p.nome || p.tipo || 'stazione')).addTo(L_.luoghi) }
+  L_.conc = L.layerGroup().addTo(mappa)
+  for (const p of conc) {
+    if (!acceso('c:' + p.categoria)) continue
+    const i = D.categorie.findIndex(x => x.nome === p.categoria)
+    L.circleMarker([p.lat, p.lon], { radius: raggioPunto(), color: '#fff', weight: 1, fillColor: COL_CAT[Math.min(i, 4)], fillOpacity: 1, bubblingMouseEvents: false }).bindPopup(() => cartello(p, p.categoria)).addTo(L_.conc)
+  }
+  if (acceso('aperti')) { L_.pv = L.layerGroup().addTo(mappa); for (const p of mie) L.marker([p.lat, p.lon], { icon: L.divIcon({ className: '', html: '<div class="pv"></div>', iconSize: [14, 14], iconAnchor: [7, 7] }) }).bindPopup(() => cartello(p, 'punto già aperto')).addTo(L_.pv) }
+  L_.top = L.layerGroup().addTo(mappa)
+  for (const s of c.scelte) L.marker([s.zona.lat, s.zona.lon], { icon: L.divIcon({ className: '', html: `<div class="pick" data-z="${s.zona.z}">${s.n}</div>`, iconSize: [26, 26], iconAnchor: [13, 13] }), zIndexOffset: 1000 }).on('click', e => S.aggiungi ? formPunto(e.latlng) : scegli(s.zona, true)).addTo(L_.top)
+  evidenzia()
+  if (centra) {
+    // zone della classifica; su schermo largo e in una citta' compatta anche il 90% centrale delle zone
+    const pt = c.scelte.map(s => [s.zona.lat, s.zona.lon])
+    if (window.innerWidth > 900 && c.zone.length < 2000) {
+      const q = (k, p) => { const v = c.zone.map(z => z[k]).sort((a, b) => a - b); return v[Math.floor(p * (v.length - 1))] }
+      pt.push([q('lat', .05), q('lon', .05)], [q('lat', .95), q('lon', .95)])
+    }
+    mappa.invalidateSize()
+    mappa.fitBounds(L.latLngBounds(pt.length ? pt : c.confine.flat()).pad(0.08), { animate: false })
+  }
+}
+function evidenzia() {
+  if (L_.sel) mappa.removeLayer(L_.sel)
+  $$('.pick').forEach(p => p.classList.toggle('su', !!S.z && p.dataset.z === S.z.z))
+  if (!S.z || S.z.citta !== S.c.nome) return
+  L_.sel = L.layerGroup([L.circle([S.z.lat, S.z.lon], { radius: S.R.P.raggio, color: '#C2410C', weight: 1.6, dashArray: '5 5', fill: false, interactive: false }),
+    L.polygon(h3.cellToBoundary(S.z.z), { color: '#151412', weight: 2.5, fill: false, interactive: false })]).addTo(mappa)
+}
+function scegli(z, fumetto) {
+  S.z = S.R.descrivi(z); evidenzia(); disegnaClassifica(); disegnaScheda()
+  if (!fumetto) return
+  const s = scelta(z), p = s ? s.punti : z.punti
+  L.popup().setLatLng([z.lat, z.lon]).setContent(`<b>${esc(z.nome)}</b>${luogo(z) ? ', ' + esc(luogo(z)) : ''}<br>Indice <b>${fmt(s ? s.indice : z.indice)}</b>${s ? ` · zona ${s.n}` : z.coperta ? ' · già servita da un tuo punto' : ''}
+    <table>${LA.CHIAVI.filter(k => p[k] != null && S.R.max[k] > 0).map(k => `<tr><td>${VAR[k]}</td><td><b>${fmt(p[k])}</b> punti</td></tr>`).join('')}</table>`).openOn(mappa)
+}
+
+// aggiungere e togliere punti
+function cartello(p, tipo) {
+  const d = document.createElement('div')
+  d.innerHTML = `<b>${esc(p.marchio || p.nome)}</b><br>${esc(tipo)}<br>${p.fonte ? `<span class="label">${esc(p.fonte)}</span><br>` : ''}<button type="button" class="togli">Togli dalla mappa</button>`
+  d.querySelector('.togli').onclick = () => { const v = p.marchio ? S.D.concorrenti : S.D.aperti; v.splice(v.indexOf(p), 1); calcola() }
+  return d
+}
+$('#aggiungi').onclick = () => {
+  S.aggiungi = !S.aggiungi; $('#aggiungi').setAttribute('aria-pressed', S.aggiungi)
+  $('#mappa').style.cursor = S.aggiungi ? 'crosshair' : ''
+  if (S.aggiungi) { mappa.closePopup(); $('#mappa').scrollIntoView({ block: 'center' }) }
+  $('#agg-nota').textContent = S.aggiungi ? 'Fai clic sulla mappa nel punto da aggiungere.' : 'Aggiungi o togli concorrenti e punti già aperti direttamente sulla mappa.'
+}
+function formPunto(ll) {
+  const f = document.createElement('form'); f.className = 'agg'
+  f.innerHTML = `<b>Nuovo punto</b><select aria-label="Tipo di punto"><option value="*">Un mio punto già aperto</option>${S.D.categorie.map(c => `<option>${esc(c.nome)}</option>`).join('')}</select><input type="text" placeholder="Nome (facoltativo)" aria-label="Nome"><button class="btn">Aggiungi</button>`
+  f.onsubmit = e => {
+    e.preventDefault()
+    const t = f.querySelector('select').value, n = f.querySelector('input').value.trim(), p = { lat: ll.lat, lon: ll.lng, citta: S.c.nome, fonte: 'Aggiunto sulla mappa', manuale: true }
+    if (t === '*') S.D.aperti.push({ ...p, nome: n || 'Punto già aperto' }); else S.D.concorrenti.push({ ...p, categoria: t, marchio: n || t })
+    $('#aggiungi').click(); calcola()
+  }
+  L.popup({ minWidth: 220 }).setLatLng(ll).setContent(f).openOn(mappa)
+}
+
+function disegnaClassifica() {
+  const c = S.c
+  $('#top-tit').textContent = c.scelte.length ? `Le ${c.scelte.length} zone con l'indice più alto a ${c.nome}` : 'Nessuna zona da proporre'
+  $('#top-sub').textContent = 'Indice da 0 a 100. Dalla seconda zona in poi tiene conto dei negozi già scelti.'
+  $('#classifica').innerHTML = c.scelte.map((s, i) => { const z = s.zona, n = z.conc.reduce((t, x) => t + x.entro500, 0)
+    return `<button type="button" data-i="${i}" aria-pressed="${z === S.z}"><span class="pick" style="width:22px;height:22px;line-height:18px;font-size:10px">${s.n}</span><span>${esc(z.nome)}<small>${z.vicino || z.nota ? esc(z.vicino || z.nota) + ' · ' : ''}${fmt(annue(s.conquistabili, c))} famiglie${c.tasso ? ' l\'anno' : ''}${S.D.concorrenti.length ? ' · ' + quantiConc(n) : ''}</small></span><b>${fmt(s.indice)}</b></button>` }).join('')
+  $$('#classifica button').forEach(b => b.onclick = () => {
+    const z = c.scelte[+b.dataset.i].zona; mappa.setView([z.lat, z.lon], 14.5, { animate: false }); scegli(z, true)
+    if (window.innerWidth <= 900) $('#mappa').scrollIntoView({ block: 'center' })
+  })
+}
+
+function disegnaScheda() {
+  const z = S.z, c = S.c; $('#scheda').hidden = !z; if (!z) return
+  S.R.descrivi(z)
+  const s = scelta(z), p = s ? s.punti : z.punti, conq = s ? s.conquistabili : z.v.conquistabili, quota = s ? s.quota : z.quota, g = `${z.lat.toFixed(5)},${z.lon.toFixed(5)}`
+  const dett = { famiglie: `${fmt(z.v.famiglie)} famiglie, pesate per distanza`, conquistabili: conConc() ? `${fmt(conq)} famiglie, quota ${pct(quota, 1)}` : 'concorrenti non ancora caricati',
+    passaggio: [z.segnali.vie > 0 && 'via pedonale vicina', z.segnali.negozi >= 1 && `${fmt(z.segnali.negozi)} negozi`, z.segnali.trasporti >= 1 && `${fmt(z.segnali.trasporti)} fermate`, z.segnali.poli > .1 && 'un polo vicino'].filter(Boolean).join(', ') || 'pochi segnali', parcheggi: `${fmt(z.v.parcheggi)}${z.v.parcheggi >= S.R.P.postiMax ? ' o più' : ''} posti auto pesati` }
+  $('#scheda').innerHTML = `<div class="sch-testa">
+      <h3>${esc(z.nome)}</h3><p>${esc(c.nome)}${luogo(z) ? ', ' + esc(luogo(z)) : ''}</p>
+      <p class="sch-ind"><b>${fmt(s ? s.indice : z.indice)}</b><span>${s ? `indice, zona ${s.n} di ${c.scelte.length}` : z.coperta ? 'indice, ma la zona è già servita da un tuo punto' : 'indice'}</span></p>
+      ${conConc() ? `<p>${CLASSI[z.classe][1]}: ${CLASSI[z.classe][2]}.</p>` : ''}
+      <div class="azioni" style="margin-top:8px"><a class="link" href="https://www.google.com/maps?q=${g}" target="_blank" rel="noopener">Google Maps</a><a class="link" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${g}" target="_blank" rel="noopener">Street View</a></div>
+    </div>
+    <div class="barre">${LA.CHIAVI.map(k => `<div class="barra-v"><span>${VAR[k]}</span><span>${S.R.max[k] > 0 ? fmt(p[k]) : '—'}</span><div><i style="width:${S.R.max[k] > 0 ? p[k] : 0}%"></i></div><small>${S.R.max[k] > 0 ? dett[k] : 'dato non ancora caricato'}</small></div>`).join('')}</div>
+    <dl class="dati-z">
+      ${c.tasso ? `<dt>Famiglie che cambiano fornitore e possono passare da qui<small>${fmt(conq)} conquistabili × ${pct(c.tasso, 1)} l'anno</small></dt><dd>${fmt(conq * c.tasso)}<small>l'anno</small></dd>` : ''}
+      ${S.D.concorrenti.length ? z.conc.map(x => `<dt>${esc(x.categoria)}<small>${x.piuVicino == null ? 'nessuno entro 3 km' : `${esc(x.marchio)} a ${fmt(Math.round(x.piuVicino / 10) * 10)} m`}</small></dt><dd>${fmt(x.entro500)}<small>entro 500 m</small></dd>`).join('') : ''}
+      ${z.proprio ? `<dt>Punto già aperto più vicino<small>${esc(z.proprio.nome)}</small></dt><dd>${fmt(z.proprio.d / 1000, 1)}<small>km</small></dd>` : ''}
+    </dl>`
+}
+
+let grafico
+function disegnaMatrice() {
+  $('#mat').hidden = !conConc(); $('#mat-vuoto').hidden = conConc(); if (!conConc()) return
+  const c = S.c, xy = z => ({ x: z.v.famiglie, y: z.quota * 100, z })
+  $('#mat-citta').textContent = `di ${c.nome}`
+  const quad = { id: 'quad', beforeDatasetsDraw(g) {
+    const { ctx, chartArea: a, scales: { x, y } } = g, mx = x.getPixelForValue(c.medFam), my = y.getPixelForValue(c.medQuota * 100)
+    ctx.save(); ctx.strokeStyle = '#8C867D'; ctx.lineWidth = 1; ctx.setLineDash([4, 4]); ctx.beginPath(); ctx.moveTo(mx, a.top); ctx.lineTo(mx, a.bottom); ctx.moveTo(a.left, my); ctx.lineTo(a.right, my); ctx.stroke(); ctx.restore()
+  }, afterDatasetsDraw(g) {
+    const { ctx, scales: { x, y } } = g; ctx.save(); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '700 11px Archivo, sans-serif'
+    for (const s of [...c.scelte].reverse()) { const px = x.getPixelForValue(s.zona.v.famiglie), py = y.getPixelForValue(s.zona.quota * 100)
+      ctx.beginPath(); ctx.arc(px, py, 10, 0, 7); ctx.fillStyle = '#151412'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(s.n, px, py + .5) }
+    ctx.restore()
+  } }
+  grafico?.destroy()
+  grafico = new Chart($('#g-matrice'), { type: 'scatter', plugins: [quad],
+    data: { datasets: Object.keys(CLASSI).map(k => ({ label: CLASSI[k][1], data: c.zone.filter(z => z.classe === k).map(xy), backgroundColor: CLASSI[k][0] + 'CC', pointRadius: 3.5, pointHoverRadius: 6, borderWidth: 0 })) },
+    options: { maintainAspectRatio: false, animation: false, onClick: (e, el) => { if (!el.length) return; const z = grafico.data.datasets[el[0].datasetIndex].data[el[0].index].z; mappa.setView([z.lat, z.lon], 14.5, { animate: false }); scegli(z, true); $('#mappa-sez').scrollIntoView() },
+      plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { label: t => { const z = S.R.descrivi(t.raw.z); return [z.nome + (luogo(z) ? ', ' + luogo(z) : ''), `${fmt(z.v.famiglie)} famiglie nel bacino`, `quota conquistabile ${pct(z.quota, 1)}`, `indice ${fmt(z.indice)}`] } } } },
+      scales: { x: { min: 0, title: { display: true, text: 'Famiglie nel bacino, pesate per distanza' }, ticks: { callback: v => fmt(v) } }, y: { min: 0, max: 100, title: { display: true, text: 'Quota conquistabile' }, ticks: { callback: v => v + '%' } } } } })
+  $('#classi').innerHTML = Object.entries(CLASSI).map(([k, [col, n, d]]) => `<div><i style="background:${col}"></i><b>${n}</b><span>${fmt(c.zone.filter(z => z.classe === k).length)} zone</span><p>${d[0].toUpperCase() + d.slice(1)}.</p></div>`).join('') +
+    '<p class="label">Le linee tratteggiate dividono a metà le zone della città. I numeri sono le zone della classifica.</p>'
+}
+
+function disegnaCitta() {
+  const e = energia()
+  $('#tab-citta').innerHTML = `<table><thead><tr><th class="l">Comune</th><th>Abitanti</th><th>Famiglie</th>${e ? '<th>Cambiano fornitore<small>in un anno</small></th>' : ''}<th>Concorrenti<small>ogni 10.000 famiglie</small></th><th>Già aperti</th><th class="l">Prima zona</th><th>Indice</th><th>Conquistabili<small>${e ? 'nella prima zona, in un anno' : 'nella prima zona'}</small></th></tr></thead><tbody>${
+    S.R.citta.map(c => { const s = c.scelte[0]; return `<tr><td class="l"><b>${esc(c.nome)}</b></td><td>${fmt(c.abitanti)}</td><td>${fmt(c.famiglie)}</td>${e ? `<td>${fmt(c.cambi)}<small>${pct(c.tasso, 1)}</small></td>` : ''}<td>${S.D.concorrenti.length ? fmt(c.concorrenti / c.famiglie * 1e4, 1) : '—'}<small>${fmt(c.concorrenti)} in tutto</small></td><td>${fmt(c.aperti)}</td><td class="l">${s ? esc(s.zona.nome) + (s.zona.vicino ? `<small>${esc(s.zona.vicino)}</small>` : '') : '—'}</td><td class="ind">${s ? fmt(s.indice) : '—'}</td><td>${s ? fmt(annue(s.conquistabili, c)) : '—'}</td></tr>` }).join('')}</tbody></table>`
+}
+
+function disegnaTop5() {
+  const c = S.c, T = c.scelte.slice(0, 5), K = S.R.presenti; if (!T.length) { $('#top5').innerHTML = ''; return }
+  const val = { famiglie: s => fmt(s.zona.v.famiglie), conquistabili: s => fmt(s.conquistabili), passaggio: s => pct(s.zona.v.passaggio, 0), parcheggi: s => fmt(s.zona.v.parcheggi) }
+  const mas = { famiglie: v => fmt(v), conquistabili: v => fmt(v), passaggio: v => pct(v, 0), parcheggi: v => fmt(v) }, a = T[0], w = S.R.P.pesi, uguali = K.every(k => w[k] === w[K[0]])
+  $('#top5').innerHTML = `<h3 class="sub">Le prime ${T.length} zone di ${esc(c.nome)}: come si compone l'indice</h3>
+    <p class="sub-p">Per ogni variabile: valore nella zona, punteggio rispetto al massimo del progetto e contributo all'indice. L'indice è la somma dei contributi.</p>
+    <div class="tab"><table><thead><tr><th class="l">#</th><th class="l">Zona</th>${K.map(k => `<th><i style="background:${COL_VAR[k]}"></i>${VAR[k]}<small>massimo ${mas[k](S.R.max[k])}</small></th>`).join('')}<th>Indice</th><th class="l">Composizione</th></tr></thead><tbody>${
+      T.map(s => `<tr><td class="l">${s.n}</td><td class="l">${esc(s.zona.nome)}${s.zona.vicino ? `<small>${esc(s.zona.vicino)}</small>` : ''}</td>${K.map(k => `<td>${val[k](s)}<small>${fmt(s.punti[k])} pt · +${fmt(s.contributi[k], 1)}</small></td>`).join('')}<td class="ind">${fmt(s.indice)}</td><td class="l"><div class="comp" title="${K.map(k => `${VAR[k]} ${fmt(s.contributi[k], 1)}`).join(' · ')}">${K.map(k => `<span style="width:${s.contributi[k]}%;background:${COL_VAR[k]}"></span>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>
+    <p class="formula-zona">Zona 1 (${esc(a.zona.nome)}): ${uguali ? `(${K.map(k => fmt(a.punti[k], 1)).join(' + ')}) ÷ ${K.length}` : `${K.map(k => `${fmt(a.punti[k], 1)} × ${fmt(w[k] / K.reduce((s, x) => s + w[x], 0) * 100)}%`).join(' + ')}`} = indice ${fmt(a.indice, 1)}.</p>`
+}
+
+function disegnaFonti() {
+  const D = S.D, f = D.fonte, q = { prova: 'simulati', osm: 'reali, OpenStreetMap', file: 'dal file caricato', vuoto: 'non ancora caricati' }[f], e = energia()
+  const r = [['Abitanti', 'Censimento 2021, griglia a 100 metri (JRC, Eurostat)', 'reali'], ['Componenti per famiglia', 'ISTAT: comune o provincia, altrimenti media italiana 2,21', D.citta.map(c => `${c.nome} ${fmt(c.componenti, 2)}`).join(', ')],
+    ...(e ? [['Tasso di cambio fornitore', 'ARERA, dati 2025, elettrico domestico, valore regionale', D.citta.map(c => `${c.nome} ${pct(c.tasso, 1)}`).join(', ')]] : []),
+    ['Concorrenti', D.categorie.map(c => c.nome).join(', '), q], ['Negozi, fermate, posti auto', 'Conteggio per esagono', q],
+    ['Vie pedonali, stazioni, poli', 'Entro 500 metri dal centro della zona', f === 'prova' ? 'reali, posizione approssimata' : q], ['Punti già aperti', 'Riducono le famiglie conquistabili vicine', D.aperti.length ? `${fmt(D.aperti.length)}, ${f === 'prova' ? 'dal sito Facile.it, posizione approssimata' : 'nel progetto'}` : 'nessuno indicato']]
+  $('#fonti').innerHTML = `<table><thead><tr><th class="l">Dato</th><th class="l">Fonte</th><th class="l">In questa analisi</th></tr></thead><tbody>${r.map(x => `<tr>${x.map(y => `<td class="l">${esc(y)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+}
+
+// pesi e parametri
+function disegnaPesi() {
+  const w = S.P.pesi, P = { ...LA.PARAMETRI, ...S.P }
+  const quota = k => { if (!(S.R.max[k] > 0)) return 'dato non caricato'; const t = LA.CHIAVI.reduce((s, x) => s + (S.R.max[x] > 0 ? w[x] : 0), 0); return (t ? pct(w[k] / t) : '0%') + ' dell\'indice' }
+  $('#pesi').innerHTML = LA.CHIAVI.map(k => `<label>${VAR[k]}<input type="range" min="0" max="3" step="0.5" value="${w[k]}" data-w="${k}"><output>${quota(k)}</output></label>`).join('') +
+    [['raggio', 'Raggio del bacino, metri', 500, 5000, 100], ['meta', 'Distanza di dimezzamento, metri', 100, 3000, 50], ['distanza', 'Distanza minima tra due punti, metri', 200, 5000, 100]].map(([k, t, a, b, s]) => `<label>${t}<input type="number" min="${a}" max="${b}" step="${s}" value="${P[k]}" data-n="${k}"></label>`).join('')
+  let tm; const poi = () => { clearTimeout(tm); tm = setTimeout(() => calcola(), 180) }
+  $$('#pesi [data-w]').forEach(i => i.oninput = () => { w[i.dataset.w] = +i.value; $$('#pesi [data-w]').forEach(j => { j.nextElementSibling.textContent = quota(j.dataset.w) }); poi() })
+  $$('#pesi [data-n]').forEach(i => i.onchange = () => { const v = Math.min(+i.max, Math.max(+i.min, +i.value || +i.min)); i.value = v; S.P[i.dataset.n] = v; poi() })
+}
+
+// ───────────────────────── Excel: risultati più tutti i dati, nello stesso formato del file di prova
+$('#scarica').onclick = async () => {
+  await fase('Preparazione dell\'Excel…')
+  const D = S.D, R = S.R, r1 = v => v == null ? null : Math.round(v * 10) / 10, r5 = v => Math.round(v * 1e5) / 1e5, e = energia(), wb = XLSX.utils.book_new()
+  const foglio = (n, righe, testa) => { const ws = XLSX.utils.json_to_sheet(righe, testa ? { header: testa } : undefined); const h = Object.keys(righe[0] || Object.fromEntries((testa || []).map(k => [k, '']))); ws['!cols'] = h.map(k => ({ wch: Math.min(48, Math.max(k.length, ...righe.slice(0, 40).map(x => String(x[k] ?? '').length)) + 2) })); XLSX.utils.book_append_sheet(wb, ws, n) }
+  const leg = XLSX.utils.aoa_to_sheet([[`${D.nome}: dove aprire un punto vendita`], [`Comuni: ${R.citta.map(c => c.nome).join(', ')}. Analisi del ${new Date().toLocaleDateString('it-IT')}.`], [],
+    ['Zone_migliori: la classifica, comune per comune. Tutte_le_zone: indice e punteggi di ogni esagono. Gli altri fogli sono i dati usati: il file si può ricaricare nella pagina.'],
+    [{ prova: 'Concorrenti, negozi, fermate e posti auto sono simulati: la classifica non va usata per decidere.', osm: 'Concorrenti e flussi: © OpenStreetMap contributors, licenza ODbL. Alcuni punti possono mancare.', file: 'Concorrenti e flussi: dal file caricato.', vuoto: 'Concorrenti e flussi non caricati: l\'indice usa solo le famiglie.' }[D.fonte]],
+    ['Abitanti: griglia a 100 metri del censimento 2021, Commissione europea (JRC) ed Eurostat. Confini: ISTAT (CC BY). Stazioni del file di prova: Trainline (ODbL).'],
+    ['L\'indice ordina le zone, non prevede le vendite. Prima di decidere servono un sopralluogo e un conteggio dei passaggi.']])
+  leg['!cols'] = [{ wch: 140 }]; XLSX.utils.book_append_sheet(wb, leg, 'Leggimi')
+  foglio('Zone_migliori', R.citta.flatMap(c => c.scelte.map(s => { const z = s.zona; return { comune: c.nome, posizione: s.n, zona: z.nome, vicino_a: z.vicino, lat: r5(z.lat), lon: r5(z.lon), indice: r1(s.indice),
+    ...Object.fromEntries(LA.CHIAVI.map(k => [`punti_${k}`, R.max[k] > 0 ? s.punti[k] : null])), famiglie_nel_bacino: Math.round(z.v.famiglie), quota_conquistabile: Math.round(s.quota * 1e4) / 1e4, famiglie_conquistabili: Math.round(s.conquistabili),
+    ...(e ? { conquistabili_in_un_anno: Math.round(s.conquistabili * (c.tasso || 0)) } : {}), posti_auto: Math.round(z.v.parcheggi), ...Object.fromEntries(z.conc.map(x => [`${x.categoria} entro 500 m`, x.entro500])),
+    punto_aperto_piu_vicino_km: z.proprio ? r1(z.proprio.d / 1000) : null, mappa: `https://www.google.com/maps?q=${r5(z.lat)},${r5(z.lon)}` } })))
+  foglio('Tutte_le_zone', R.zone.slice().sort((a, b) => b.indice - a.indice).map(z => ({ zona_h3: z.z, comune: z.citta, lat: r5(z.lat), lon: r5(z.lon), indice: r1(z.indice), ...Object.fromEntries(LA.CHIAVI.map(k => [`punti_${k}`, R.max[k] > 0 ? z.punti[k] : null])),
+    famiglie_nel_bacino: Math.round(z.v.famiglie), quota_conquistabile: Math.round(z.quota * 1e4) / 1e4, famiglie_conquistabili: Math.round(z.v.conquistabili), posti_auto: Math.round(z.v.parcheggi), classe: CLASSI[z.classe][1], gia_servita: z.coperta ? 'si' : 'no' })))
+  const P = R.P
+  foglio('Progetto', [['nome_progetto', D.nome], ['marchio', D.marchio || null], ['raggio_bacino', P.raggio], ['dimezzamento_famiglie', P.meta], ['dimezzamento_passaggio', P.metaPasso], ['distanza_minima', P.distanza], ['famiglie_minime', P.famiglieMin], ...LA.CHIAVI.map(k => ['peso_' + k, P.pesi[k]])].map(([parametro, valore]) => ({ parametro, valore })))
+  foglio('Citta', R.citta.map(c => ({ comune: c.nome, codice_istat: c.cod, abitanti: c.abitanti, componenti_famiglia: c.componenti, famiglie: Math.round(c.famiglie), tasso_cambio_fornitore: c.tasso ?? null })))
+  foglio('Categorie', D.categorie.map(c => ({ categoria: c.nome, peso: c.peso, tag_osm: c.testoTag, marchi: c.testoMarchi, filtro: c.filtro })))
+  foglio('Zone', D.celle.map(z => ({ zona_h3: z.z, comune: z.citta || null, lat: r5(z.lat), lon: r5(z.lon), abitanti: z.ab, negozi: z.negozi, fermate: z.fermate, posti_auto: z.posti })))
+  const fo = x => x.fonte || (D.fonte === 'osm' ? 'OpenStreetMap' : null)
+  foglio('Concorrenti', D.concorrenti.map(x => ({ marchio: x.marchio, categoria: x.categoria, comune: x.citta || null, lat: r5(x.lat), lon: r5(x.lon), fonte: fo(x) })), ['marchio', 'categoria', 'comune', 'lat', 'lon', 'fonte'])
+  foglio('Punti_aperti', D.aperti.map(x => ({ nome: x.nome, comune: x.citta || null, lat: r5(x.lat), lon: r5(x.lon), fonte: fo(x) })), ['nome', 'comune', 'lat', 'lon', 'fonte'])
+  const via = p => { const n = Math.ceil(p.length / 900); return p.filter((_, i) => i % n === 0 || i === p.length - 1).map(q => `${r5(q[0])} ${r5(q[1])}`).join('; ') }
+  foglio('Flussi', [...D.vie.map(v => ({ tipo: v.pedonale ? 'via pedonale' : 'via commerciale', nome: v.nome, lat: null, lon: null, percorso: via(v.punti), intensita: v.peso || 1, fonte: fo(v) })),
+    ...D.stazioni.map(s => ({ tipo: 'stazione', nome: s.nome, lat: r5(s.lat), lon: r5(s.lon), percorso: null, intensita: s.peso, fonte: fo(s) })), ...D.poli.map(s => ({ tipo: s.tipo, nome: s.nome, lat: r5(s.lat), lon: r5(s.lon), percorso: null, intensita: s.peso, fonte: fo(s) }))], ['tipo', 'nome', 'lat', 'lon', 'percorso', 'intensita', 'fonte'])
+  foglio('Quartieri', D.quartieri.map(q => ({ nome: q.nome, lat: r5(q.lat), lon: r5(q.lon) })), ['nome', 'lat', 'lon'])
+  XLSX.writeFile(wb, `lume_dove_aprire_${norm(D.nome)}.xlsx`, { compression: true })
+  await fase('')
+}
+</script>
+</body>
+</html>
