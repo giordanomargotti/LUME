@@ -145,5 +145,39 @@
     return unisci(D, risposte, progetto)
   }
 
-  root.LumeOSM = { SERVIZIO, SETTORI, settore, categoria, domande, apri, unisci, cerca }
+  // ───────────── B&B: attrazioni, spiagge, stazioni, strutture ricettive e quartieri, una richiesta per comune
+  function domandaTurismo(comune) {
+    const b = A().riquadro(comune.confine, 1000).map(x => x.toFixed(4)).join(',')
+    return `[out:json][timeout:${ATTESA - 20}][bbox:${b}];way["natural"="beach"];out geom;(nwr["tourism"~"^(attraction|museum|gallery|viewpoint|theme_park|zoo|aquarium)$"]["name"];nwr["historic"~"^(castle|monument|archaeological_site|fort|palace|city_gate)$"]["name"];nwr["building"~"^(cathedral|basilica)$"]["name"];nwr["amenity"="theatre"]["wikidata"];nwr["railway"~"^(station|halt)$"];node["station"="subway"];nwr["tourism"~"^(hotel|guest_house|hostel|apartment|chalet)$"];node["place"~"^(suburb|quarter|neighbourhood)$"];);out center;`
+  }
+  function unisciTurismo(D, risposte) {
+    const { metri, campiona } = A(), N = { ...D, attrazioni: [], stazioni: [], quartieri: [], strutture: [] }, visti = new Set()
+    const lontano = (v, p, m, uguale) => !v.some(x => (!uguale || uguale(x)) && metri(x.lat, x.lon, p.lat, p.lon) < m)
+    for (const e of risposte.flat()) {
+      const k = e.type + e.id; if (visti.has(k)) continue; visti.add(k)
+      const t = e.tags || {}, p = { lat: e.lat ?? e.center?.lat, lon: e.lon ?? e.center?.lon }, nome = t.name || ''
+      if (e.geometry) {          // spiaggia: un punto ogni 300 metri di bordo
+        const g = e.geometry.filter(Boolean).map(q => [q.lat, q.lon]); if (g.length < 2) continue
+        for (const q of campiona(g, 300)) if (lontano(N.attrazioni, q, 200, x => x.spiaggia)) N.attrazioni.push({ nome: nome || 'Spiaggia', lat: q.lat, lon: q.lon, peso: 1, spiaggia: true })
+        continue
+      }
+      if (p.lat == null) continue
+      if (t.place) { if (nome) N.quartieri.push({ nome, ...p }) }
+      else if (t.railway || t.station) { if (lontano(N.stazioni, p, 250, x => x.nome === nome) && lontano(N.stazioni, p, 60)) N.stazioni.push({ nome: nome || 'Stazione', ...p }) }
+      else if (/^(hotel|guest_house|hostel|apartment|chalet)$/.test(t.tourism)) N.strutture.push({ nome, tipo: t.tourism, ...p })
+      else if (nome && lontano(N.attrazioni, p, 40, x => x.nome === nome)) N.attrazioni.push({ nome, peso: 1 + (t.wikidata || t.wikipedia ? 1 : 0) + (t.heritage === '1' ? 1 : 0), ...p })
+    }
+    return N
+  }
+  async function cercaTurismo(D, avanza) {
+    const risposte = []
+    for (let i = 0; i < D.citta.length; i++) {
+      const c = D.citta[i], q = domandaTurismo(c); avanza(i, D.citta.length, `${c.nome}: attrazioni, stazioni e strutture`)
+      try { const r = await chiedi(q); risposte.push(apri('luoghi', r.testo)); await r.salva?.(); if (!r.copia && i < D.citta.length - 1) await new Promise(f => setTimeout(f, PAUSA)) }
+      catch (e) { throw new Error(`${c.nome}: ${e.message}.`) }
+    }
+    return unisciTurismo(D, risposte)
+  }
+
+  root.LumeOSM = { SERVIZIO, SETTORI, settore, categoria, domande, apri, unisci, cerca, domandaTurismo, unisciTurismo, cercaTurismo }
 })(typeof window !== 'undefined' ? window : globalThis)

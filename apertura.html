@@ -55,7 +55,12 @@
   .menu .cta:hover { background: var(--ink); color: var(--white); }
   .utente { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
   .esci { background: none; border: 0; font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); cursor: pointer; text-decoration: underline; }
-  @media (max-width: 960px) { .menu a:not(.cta), .utente { display: none; } .menu { gap: 14px; } }
+  @media (max-width: 960px) {
+    .menu a, .utente { display: none; } .menu { gap: 14px; }
+    .menu a.strumento, .menu a.cta { display: inline; border: 0; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+    .menu .cta:hover { background: none; color: var(--ink); }
+  }
+  @media (max-width: 480px) { .brand span { display: none; } }
 
   .hero { padding-block: clamp(40px, 6vw, 88px) clamp(28px, 4vw, 48px); }
   .hero h1 { font-size: var(--t-xxl); letter-spacing: -0.04em; line-height: 0.98; }
@@ -254,7 +259,7 @@
     </a>
     <nav class="menu" aria-label="Sezioni">
       <a href="#dati">Progetto</a><a href="#mappa-sez">Mappa</a><a href="#confronto">Confronto</a><a href="#calcolo">Calcolo</a>
-      <a class="cta" href="app.html">AntiChurn</a>
+      <a class="strumento" href="bnb.html">B&amp;B</a><a class="cta" href="app.html">AntiChurn</a>
       <span class="utente" id="utente"></span><button class="esci" id="esci" type="button">esci</button>
     </nav>
   </div>

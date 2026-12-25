@@ -1,7 +1,11 @@
 # Lume
 
-Due strumenti con lo stesso login: **AntiChurn** (`app.html`) per chi ha clienti, **Dove aprire un punto vendita** (`apertura.html`) per chi non li ha ancora.
-I due motori sono separati e non condividono funzioni.
+Tre strumenti con lo stesso login:
+- **AntiChurn** (`app.html`), per chi ha clienti;
+- **Dove aprire un punto vendita** (`apertura.html`), per chi non li ha ancora;
+- **Dove aprire un B&B** (`bnb.html`).
+
+Ogni strumento ha il suo motore. Il B&B usa da `js/lume-apertura.js` solo la geometria (griglia, distanze, abitanti).
 
 ## AntiChurn
 
@@ -49,5 +53,28 @@ Dati:
 - concorrenti e flussi reali: li cerca il browser di chi usa la pagina, dal servizio Overpass di Private.coffee; copia nel browser per 30 giorni
 - `strumenti/prova_apertura.cjs` · controlli del motore
 
-Licenze da rispettare: OpenStreetMap e stazioni Trainline ODbL (attribuzione, condivisione delle banche dati derivate); confini ISTAT CC BY.
-Griglia di popolazione: JRC ed Eurostat, tasselli da github.com/jgaffuri/europop100m; verificare le condizioni d'uso prima di un impiego commerciale.
+## Dove aprire un B&B
+Pagina `bnb.html`, motore `js/lume-bnb.js`, ricerca di attrazioni e stazioni in `js/lume-osm.js` (`cercaTurismo`).
+
+Per ogni esagono, una camera per due in un anno:
+- prezzo a notte = prezzo medio di una camera in città × livello di prezzo della zona × mese;
+- notti vendute = giorni del mese × occupazione media in città × livello di domanda della zona;
+- margine = ricavo − commissioni − costi a notte − affitto.
+
+Il livello viene dagli annunci entro 1 km (un annuncio a 250 metri pesa la metà), confrontati con quelli dello stesso tipo e numero di ospiti; la domanda dalle recensioni di 12 mesi (metodo Inside Airbnb: metà degli ospiti recensisce, 3 notti a soggiorno).
+Dove gli annunci sono pochi il livello si completa con attrazioni, stazioni e tempo dall'aeroporto, con pesi ricavati dalle altre zone della città.
+Città senza annunci: prezzo uguale ovunque e domanda stimata dal modello comune. Provato su una città lasciata fuori dalla stima, sbaglia le notti del 21% in media, contro il 32% di una domanda uguale ovunque.
+
+Dati:
+- `dati/lume_bnb_prova.xlsx` · Palermo, Roma e Napoli, generato in tre passi: `strumenti/annunci_bnb.py`, `strumenti/livelli_bnb.cjs`, `strumenti/genera_prova_bnb.py`
+- `dati/aeroporti.json` · aeroporti italiani, passeggeri 2025 (Assaeroporti) dove disponibili
+- `strumenti/prova_bnb.cjs` · controlli del motore
+
+Condizioni dei dati:
+- annunci Inside Airbnb, CC BY 4.0: citare la fonte e non ripubblicare i singoli annunci. Nel repository ci sono solo medie per esagono;
+- affitti OMI: citare "Agenzia Entrate - OMI". L'archivio non precisa l'uso commerciale: chiedere conferma prima di vendere il servizio;
+- occupazione e prezzi mensili AirROI, affitti medi idealista: pochi valori di sintesi per città, da citare; per un uso esteso serve un loro abbonamento o permesso.
+
+## Licenze
+OpenStreetMap e stazioni Trainline: ODbL (attribuzione, condivisione delle banche dati derivate). Confini ISTAT: CC BY.
+Griglia di popolazione: Commissione europea (JRC) ed Eurostat, tasselli da github.com/jgaffuri/europop100m; il riuso è consentito citando la fonte.

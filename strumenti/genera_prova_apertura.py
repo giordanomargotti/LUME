@@ -140,14 +140,14 @@ POLI = {
   ("Mercato della Pignasecca","mercato",40.8465,14.2465),("Centro commerciale Neapolis","centro commerciale",40.850,14.312)],
 }
 QUARTIERI = {
- "Palermo": """Politeama 38.1245 13.3560;Libertà 38.1340 13.3490;Kalsa 38.1165 13.3705;Ballarò 38.1120 13.3610;Capo 38.1178 13.3545;Vucciria 38.1200 13.3640;Zisa 38.1165 13.3410
+ "Palermo": """Politeama 38.1245 13.3560;Libertà 38.1340 13.3490;Kalsa 38.1165 13.3705;Ballarò 38.1120 13.3610;Capo 38.1178 13.3545;Vucciria 38.1200 13.3640;Sant'Erasmo 38.1115 13.3795;Zisa 38.1165 13.3410
 Noce 38.1240 13.3370;Malaspina 38.1290 13.3390;Notarbartolo 38.1325 13.3440;Strasburgo 38.1520 13.3240;Resuttana 38.1480 13.3370;San Lorenzo 38.1650 13.3150;Uditore 38.1290 13.3190
-Passo di Rigano 38.1270 13.3080;Borgo Nuovo 38.1290 13.2950;Cruillas 38.1440 13.3050;Pallavicino 38.1760 13.3230;Zen 38.1800 13.3050;Partanna 38.1950 13.3130;Mondello 38.2010 13.3250
+Passo di Rigano 38.1270 13.3080;Borgo Nuovo 38.1290 13.2950;Cruillas 38.1440 13.3050;Pallavicino 38.1760 13.3230;Zen 38.1800 13.3050;Partanna 38.1950 13.3130;Mondello 38.2010 13.3250;Valdesi 38.1945 13.3325;Addaura 38.1930 13.3520;Vergine Maria 38.1700 13.3695
 Tommaso Natale 38.1945 13.2870;Sferracavallo 38.2000 13.2800;Arenella 38.1480 13.3730;Acquasanta 38.1440 13.3700;Montepellegrino 38.1420 13.3560;Borgo Vecchio 38.1270 13.3620
 Oreto 38.1030 13.3640;Guadagna 38.0970 13.3640;Falsomiele 38.0830 13.3650;Bonagia 38.0870 13.3790;Brancaccio 38.0980 13.3930;Sperone 38.1010 13.4050;Romagnolo 38.1060 13.3950
 Acqua dei Corsari 38.0890 13.4180;Ciaculli 38.0753 13.4072;Calatafimi 38.1030 13.3330;Cuba 38.1090 13.3420;Altarello 38.1080 13.3200;Boccadifalco 38.1080 13.3080;Montegrappa 38.0990 13.3490""",
- "Roma": """Trastevere 41.8860 12.4690;Campo Marzio 41.9050 12.4790;Borgo 41.9020 12.4618;Prati 41.9094 12.4682;Parione 41.8991 12.4741;Pigna 41.8963 12.4846;Esquilino 41.8970 12.5070;Monti 41.8955 12.4940
-Castro Pretorio 41.9069 12.5038;Celio 41.8864 12.4950;Testaccio 41.8760 12.4750;San Saba 41.8764 12.4870;San Giovanni 41.8850 12.5130;Appio Latino 41.8740 12.5180;Tuscolano 41.8740 12.5350
+ "Roma": """Trastevere 41.8860 12.4690;Campo Marzio 41.9050 12.4790;Borgo 41.9020 12.4618;Prati 41.9094 12.4682;Parione 41.8991 12.4741;Pigna 41.8963 12.4846;Esquilino 41.8970 12.5070;Monti 41.8955 12.4940;Trevi 41.9010 12.4865;Ripa 41.8862 12.4800;Sant'Angelo 41.8930 12.4780;Campitelli 41.8915 12.4850
+Castro Pretorio 41.9069 12.5038;Ludovisi 41.9080 12.4895;Sallustiano 41.9075 12.4955;Celio 41.8864 12.4950;Testaccio 41.8760 12.4750;San Saba 41.8764 12.4870;San Giovanni 41.8850 12.5130;Appio Latino 41.8740 12.5180;Tuscolano 41.8740 12.5350
 Quadraro 41.8620 12.5510;Don Bosco 41.8580 12.5690;Cinecittà 41.8480 12.5760;Pigneto 41.8890 12.5300;Prenestino 41.8930 12.5460;Centocelle 41.8780 12.5680;Alessandrino 41.8740 12.5790
 Tor Tre Teste 41.8823 12.5852;Torre Spaccata 41.8620 12.5840;Torre Maura 41.8640 12.5970;Tor Bella Monaca 41.8690 12.6350;Torre Angela 41.8640 12.6270;Borghesiana 41.8600 12.6750;Tor Vergata 41.8500 12.6280
 Romanina 41.8440 12.6030;San Lorenzo 41.8975 12.5170;Piazza Bologna 41.9131 12.5207;Trieste 41.9270 12.5120;Salario 41.9150 12.4990;Parioli 41.9280 12.4900;Flaminio 41.9270 12.4700
@@ -172,9 +172,10 @@ APERTI = {
  "Roma": [("San Giovanni, Via Appia Nuova 151",41.8825,12.5130),("Marconi, Viale Marconi 232",41.8650,12.4695),("Libia, Viale Libia",41.9300,12.5167),("Colli Portuensi, Viale dei Colli Portuensi 432",41.8640,12.4437),
   ("Boccea, Via di Boccea 162",41.9040,12.4195),("Tiburtina, Via Tiburtina 542",41.9085,12.5425),("Torrevecchia, Via di Torrevecchia",41.9250,12.4140),("Centocelle, Piazza dei Mirti",41.8825,12.5665),
   ("Ojetti, Via Ugo Ojetti",41.9445,12.5490),("Tuscolana, Via Tuscolana 941",41.8565,12.5655),("Est, centro commerciale RomaEst",41.914,12.661),("Piazza Eschilo",41.7575,12.3630),("Ostia, Via delle Baleniere",41.7328,12.2820)],
- "Napoli": [("Neapolis, centro commerciale, Via Argine 380",40.850,14.312)],
- "Palermo": [("La Torre, centro commerciale, Via Assoro 25",38.133,13.301)],
+ "Napoli": [("Cilea, Via Francesco Cilea 18",40.8432,14.2235),("Neapolis, centro commerciale, Via Argine 380",40.850,14.312)],
+ "Palermo": [("La Torre, centro commerciale, Via Assoro 25",38.133,13.301),("Conca d'Oro, centro commerciale, Via Lanza di Scalea 1963",38.1830,13.3090),("Forum, centro commerciale, Via Pecoraino",38.0902,13.4092),("Guadagna, Via Villagrazia 77",38.0945,13.3640)],
 }
+FONTE_PG = {"Conca d'Oro", "Forum", "Guadagna"}      # non trovati sul sito Facile.it, elencati da Pagine Gialle
 CATEGORIE = [  # nome, peso, famiglie per punto nella simulazione, sigla marchi, tag OSM, marchi, filtro
  ("Luce e gas", 1, 9000, "Energia", "office=energy_supplier; shop=energy", "Enel, Plenitude, Eni gas e luce, A2A, Edison, Iren, Hera Comm, Acea, Sorgenia, E.ON, Engie, Illumia, Optima, Estra, AMG Gas", "tag o marchi"),
  ("Banche", 1, 3200, "Banca", "amenity=bank; amenity=post_office", "", "tag"),
@@ -399,7 +400,7 @@ def main():
 
     foglio(wb, "Concorrenti", ["marchio", "categoria", "comune", "lat", "lon", "fonte"], [r for k in CITTA for r in D[k]["conc"]], (20, 24, 14, 11, 11, 14), input_col=(1, 2, 3, 4, 5))
     foglio(wb, "Punti_aperti", ["nome", "comune", "lat", "lon", "fonte"],
-           [(n_, k, la, lo, "Sito Facile.it, dicembre 2026; posizione approssimata") for k in CITTA for n_, la, lo in APERTI[k]], (52, 14, 11, 11, 52), input_col=(1, 2, 3, 4))
+           [(n_, k, la, lo, ("Pagine Gialle" if n_.split(",")[0] in FONTE_PG else "Sito Facile.it") + ", dicembre 2026; posizione approssimata") for k in CITTA for n_, la, lo in APERTI[k]], (52, 14, 11, 11, 52), input_col=(1, 2, 3, 4))
     foglio(wb, "Flussi", ["tipo", "nome", "comune", "lat", "lon", "percorso", "intensita", "fonte"], [r for k in CITTA for r in D[k]["flussi"]], (20, 38, 12, 11, 11, 60, 11, 42), input_col=(1, 2, 3, 4, 5, 6, 7),
            formati={4: "0.00000", 5: "0.00000"})
     foglio(wb, "Quartieri", ["nome", "comune", "lat", "lon"], [(n_, k, la, lo) for k in CITTA for n_, la, lo in elenco(QUARTIERI[k])], (28, 14, 11, 11))
