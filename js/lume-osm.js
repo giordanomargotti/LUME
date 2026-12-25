@@ -39,8 +39,8 @@
     if (progetto) for (const k of ['shop', 'office']) righe.push(`nwr["${k}"]["name"~"${pulisci(progetto)}",i];`)
     return [
       { tipo: 'concorrenti', testo: 'concorrenti', q: `[out:json][timeout:${ATTESA - 20}][bbox:${b}];(${righe.join('')});out center;` },
-      { tipo: 'luoghi', testo: 'vie pedonali, stazioni e poli', q: `[out:json][timeout:${ATTESA - 20}][bbox:${b}];way["highway"="pedestrian"];out tags geom;(nwr["railway"~"^(station|halt)$"];node["station"="subway"];nwr["amenity"~"^(university|hospital|marketplace)$"];nwr["shop"="mall"];node["place"~"^(suburb|quarter|neighbourhood)$"];);out center;` },
-      { tipo: 'conteggi', testo: 'negozi, fermate e parcheggi', q: `[out:csv(::lat,::lon,"shop","amenity","highway","railway","capacity","parking",::count;false;"|")][timeout:${ATTESA - 20}][bbox:${b}];(nwr["shop"];nwr["amenity"~"^(bar|cafe|restaurant|fast_food|ice_cream|pharmacy)$"];node["highway"="bus_stop"];node["railway"="tram_stop"];nwr["amenity"="parking"]["access"!~"^(private|no)$"];)->.a;.a out count;.a out center;` },
+      { tipo: 'luoghi', testo: 'vie pedonali, stazioni e poli', q: `[out:json][timeout:${ATTESA - 20}][bbox:${b}];way["highway"="pedestrian"];out geom;(nwr["railway"~"^(station|halt)$"];node["station"="subway"];nwr["amenity"~"^(university|hospital|marketplace)$"];nwr["shop"="mall"];node["place"~"^(suburb|quarter|neighbourhood)$"];);out center;` },
+      { tipo: 'conteggi', testo: 'negozi, fermate e parcheggi', q: `[out:csv(::lat,::lon,"shop","amenity","highway","railway","capacity","parking",::count,"total";false;"|")][timeout:${ATTESA - 20}][bbox:${b}];(nwr["shop"];nwr["amenity"~"^(bar|cafe|restaurant|fast_food|ice_cream|pharmacy)$"];node["highway"="bus_stop"];node["railway"="tram_stop"];nwr["amenity"="parking"]["access"!~"^(private|no)$"];)->.a;.a out count;.a out center;` },
     ]
   }
 
@@ -53,8 +53,9 @@
     }
     if (/^\s*</.test(testo)) throw new Error('risposta non leggibile')
     const r = testo.split('\n').filter(x => x.includes('|')).map(x => x.split('|'))
-    const conto = r.find(c => !c[0] && c[8]), righe = r.filter(c => c[0] && c[1])   // la prima riga dice quanti elementi aspettarsi
-    if (conto && parseInt(conto[8], 10) > righe.length) throw new Error('risposta incompleta')
+    // la prima riga, senza coordinate, dice quanti elementi aspettarsi (campo ::count o total, secondo la versione del servizio)
+    const conto = r.find(c => !c[0] && (c[8] || c[9])), righe = r.filter(c => c[0] && c[1]), attesi = conto ? parseInt(conto[8] || conto[9], 10) : NaN
+    if (attesi > righe.length || (!righe.length && attesi !== 0)) throw new Error('risposta incompleta')
     return righe.map(c => ({ lat: +c[0], lon: +c[1], shop: c[2], amenity: c[3], highway: c[4], railway: c[5], capacity: c[6], parking: c[7] })).filter(x => x.lat && x.lon)
   }
 
