@@ -455,7 +455,7 @@
       <summary>Regole per aprire</summary>
       <div class="tab pila" id="regole"></div>
       <div class="limiti">
-        <p>In queste regioni il B&amp;B si apre nella casa in cui abiti. Se non ci abiti, la formula da valutare è l'affittacamere, con requisiti diversi.</p>
+        <p id="regole-nota"></p>
         <p>In ogni caso servono la SCIA al Comune, il codice identificativo nazionale (CIN) negli annunci e la comunicazione degli ospiti. Prima di firmare un contratto chiedi conferma allo sportello SUAP: le regole cambiano spesso.</p>
       </div>
     </details>
@@ -534,7 +534,7 @@ async function daFile(F) {
     if (mesi.length !== 12) throw new Error(`Nel foglio Stagionalita servono 12 mesi per ${n}.`)
     const prezzo = num(c.prezzo_camera) || num(c.prezzo_rilevato); if (!prezzo) throw new Error(`Manca il prezzo della camera per ${n}.`)
     const a = (await leggi(`dati/comuni/confini/${r[2].slice(0, 3)}.json`))[r[2]]
-    citta.push({ nome: r[0], sigla: r[1], cod: r[2], confine: a, componenti: num(c.componenti_famiglia) || COMPONENTI[r[2].slice(0, 3)] || COMPONENTI_ITALIA, prezzoCamera: prezzo, affittoMedio: num(c.affitto_medio), presenze: num(c.presenze_turistiche), passeggeri: num(c.passeggeri_aeroporto), aeroporto: c.aeroporto || null, annunci: num(c.annunci), mese: c.mese_rilievo, mesi })
+    citta.push({ nome: r[0], sigla: r[1], cod: r[2], centro: [r[4], r[5]], confine: a, componenti: num(c.componenti_famiglia) || COMPONENTI[r[2].slice(0, 3)] || COMPONENTI_ITALIA, prezzoCamera: prezzo, affittoMedio: num(c.affitto_medio), presenze: num(c.presenze_turistiche), passeggeri: num(c.passeggeri_aeroporto), aeroporto: c.aeroporto || null, annunci: num(c.annunci), mese: c.mese_rilievo, mesi })
   }
   const com = v => alias.get(String(v ?? '').trim()) || '', ok = r => num(r.lat) != null && num(r.lon) != null, luogo = r => ({ nome: r.nome || '', citta: com(r.comune), lat: num(r.lat), lon: num(r.lon), fonte: r.fonte })
   let celle
@@ -545,6 +545,7 @@ async function daFile(F) {
     limiti: (F.limiti || []).map(r => ({ nome: r.limite, citta: com(r.comune), regola: r.regola, fonte: r.fonte, dal: r.in_vigore_dal })), regole: F.regole || [] }
   const par = Object.fromEntries((F.progetto || []).map(r => [r.parametro, r.valore])), P = {}
   D.fonte = ['prova', 'annunci', 'stima'].includes(par.fonte_dati) ? par.fonte_dati : celle.some(z => z.annunci > 0) ? 'file' : 'stima'; D.osm = par.attrazioni === 'openstreetmap'
+  if (!D.attrazioni.length && !D.stazioni.length) { D.nuovo = 'file'; if (!D.arrivi.length) await stimaArrivi(D) }      // file con i soli fogli Citta e Stagionalita: il resto si cerca
   for (const [k, a] of [['camere', 'camere'], ['mq', 'mq_per_camera'], ['commissione', 'commissione'], ['costoNotte', 'costo_a_notte'], ['fissi', 'costi_fissi'], ['imposte', 'imposte'], ['distanza', 'distanza_minima']]) { const v = num(par[a]); if (v != null) P[k] = v }
   return { D, P }
 }
@@ -655,7 +656,7 @@ async function cercaLuoghi() {
   const D = S.D; S.cerca = { i: 0, n: 1, t: 'avvio' }; S.errore = null; disegnaAvviso()
   try {
     const N = await OSM.cercaTurismo(D, (i, n, t) => { S.cerca = { i, n, t }; disegnaAvviso() })
-    await stimaArrivi(N); if (S.D === D) { S.D = { ...N, osm: true }; S.z = null; S.cerca = null; calcola(true) }
+    if (D.nuovo === true || !D.arrivi.length) await stimaArrivi(N); if (S.D === D) { S.D = { ...N, osm: true }; S.z = null; S.cerca = null; calcola(true) }
   } catch (e) { console.warn(e); if (S.D === D) S.errore = e.message }
   S.cerca = null; disegnaAvviso()
 }
@@ -831,11 +832,12 @@ function disegnaTop5() {
 }
 function disegnaRegole() {
   const R = S.D.regole.filter(r => r.comune), Lm = S.D.limiti; $('#regole').hidden = !R.length
+  $('#regole-nota').textContent = R.length ? 'In queste regioni il B&B si apre nella casa in cui abiti. Se non ci abiti, la formula da valutare è l\'affittacamere, con requisiti diversi.' : 'Le regole cambiano da regione a regione. Di solito il B&B si apre nella casa in cui abiti; se non ci abiti si valuta l\'affittacamere, con requisiti diversi.'
   $('#regole').innerHTML = `<table><thead><tr><th class="l">Comune</th><th class="l">B&amp;B</th><th class="l">Affittacamere</th><th class="l">Limiti e note</th></tr></thead><tbody>${R.map(r => { const l = Lm.filter(x => x.citta === r.comune); return `<tr><td class="l"><b>${esc(r.comune)}</b></td><td class="l" data-t="B&amp;B">${esc(r.bed_and_breakfast)}</td><td class="l" data-t="Affittacamere">${esc(r.affittacamere)}</td><td class="l lungo">${l.map(x => `<b>${esc(x.nome)}${x.dal ? ', dal ' + esc(x.dal) : ''}.</b> ${esc(x.regola)}<small>${esc(x.fonte)}</small>`).join('')} ${esc(r.nota)}</td></tr>` }).join('')}</tbody></table>`
 }
 function disegnaFonti() {
   const D = S.D, el = f => D.citta.map(f).join(', '), prezzo = el(c => `${c.nome} ${eur(c.prezzoCamera)}`)
-  const r = D.fonte !== 'prova' ? [['Prezzo, occupazione, affitto medi', D.nuovo ? 'Valori scritti nella pagina' : 'File caricato', `${D.fonte === 'annunci' ? 'prezzo dagli annunci: ' : ''}${prezzo}`],
+  const r = D.fonte !== 'prova' ? [['Prezzo, occupazione, affitto medi', D.nuovo === true ? 'Valori scritti nella pagina' : 'File caricato', `${D.fonte === 'annunci' ? 'prezzo dagli annunci: ' : ''}${prezzo}`],
       ['Livello delle zone', { annunci: 'Inside Airbnb, file caricato', file: 'File caricato', stima: 'Domanda da attrazioni, stazioni e aeroporto' }[D.fonte], quanti(D) ? `${fmt(quanti(D))} annunci` : 'prezzo uguale in tutta la città, affidabilità bassa'],
       ['Attrazioni e stazioni', D.osm || D.nuovo ? 'OpenStreetMap' : 'File caricato', D.nuovo && !D.osm ? 'non ancora caricate' : 'reali'], ['Tempo dall\'aeroporto', D.nuovo ? '15 minuti più uno per chilometro fino al centro' : 'File caricato', D.arrivi.filter(a => !/^Aeroporto/.test(a.nome)).map(a => `${a.nome} ${fmt(a.minuti)} min`).join(', ') || 'non disponibile']]
     : [['Annunci', 'Inside Airbnb (CC BY 4.0), solo medie per zona', el(c => `${c.nome} ${fmt(c.annunci)}, ${c.mese || ''}`)], ['Notti vendute', 'Recensioni degli ultimi 12 mesi, metodo Inside Airbnb', 'stimate'], ['Occupazione e prezzi mese per mese', 'AirROI, novembre 2025 - ottobre 2026', 'media di tutti gli annunci attivi'],
