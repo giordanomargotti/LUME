@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Lume · Dove aprire un punto vendita</title>
+<title>Lume Index · IPC</title>
+<script>if (top === self && !/[?&]solo/.test(location.search)) location.replace('app.html#ipc')</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -15,6 +16,8 @@
 <script src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js"></script>
 <script src="js/lume-apertura.js"></script>
 <script src="js/lume-osm.js"></script>
+<script src="js/lume-schema.js"></script>
+<link rel="stylesheet" href="css/lume-schema.css">
 <style>
   /* Stesso stile di app.html */
   :root {
@@ -28,7 +31,7 @@
     color-scheme: light;
   }
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; scroll-padding-top: 76px; }
+  html { scroll-behavior: smooth; scroll-padding-top: 12px; }
   body { margin: 0; background: var(--white); color: var(--ink); font-family: var(--sans); font-size: 1rem; line-height: 1.55; -webkit-font-smoothing: antialiased; }
   h1, h2, h3, p { margin: 0; }
   h1, h2, h3 { font-weight: 600; letter-spacing: -0.025em; line-height: 1.05; text-wrap: balance; }
@@ -42,28 +45,9 @@
   .band-cream .section, .band-cream + .section { border-top: 0; }
   .label { font-family: var(--mono); font-size: var(--t-xs); letter-spacing: 0.04em; color: var(--ink-3); }
 
-  .top { position: sticky; top: 0; z-index: 1000; background: rgba(255,255,255,0.94); backdrop-filter: blur(6px); border-bottom: 1px solid var(--line); }
-  .top-inner { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding-block: 16px; }
-  .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; white-space: nowrap; }
-  .brand svg { width: 22px; height: 26px; }
-  .brand b { font-weight: 700; font-size: 1.375rem; letter-spacing: -0.02em; color: var(--accent); }
-  .brand span { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); margin-left: 6px; }
-  .menu { display: flex; align-items: center; gap: 22px; font-size: var(--t-s); }
-  .menu a { text-decoration: none; color: var(--ink-2); }
-  .menu a:hover { color: var(--ink); }
-  .menu .cta { color: var(--ink); border: 1px solid var(--ink); padding: 8px 14px; }
-  .menu .cta:hover { background: var(--ink); color: var(--white); }
-  .utente { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
-  .esci { background: none; border: 0; font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); cursor: pointer; text-decoration: underline; }
-  @media (max-width: 960px) {
-    .menu a, .utente { display: none; } .menu { gap: 14px; }
-    .menu a.strumento, .menu a.cta { display: inline; border: 0; padding: 0; color: var(--ink); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-    .menu .cta:hover { background: none; color: var(--ink); }
-  }
-  @media (max-width: 480px) { .brand span { display: none; } }
-
   .hero { padding-block: clamp(40px, 6vw, 88px) clamp(28px, 4vw, 48px); }
   .hero h1 { font-size: var(--t-xxl); letter-spacing: -0.04em; line-height: 0.98; }
+  .hero h1 em { font-style: normal; color: var(--accent); display: block; font-size: 0.5em; line-height: 1.02; letter-spacing: -0.03em; margin-top: 0.22em; }
   .hero-text { margin-top: clamp(20px, 3vw, 36px); font-size: clamp(1.125rem, 0.8rem + 1.1vw, 1.5rem); line-height: 1.4; letter-spacing: -0.01em; color: var(--ink-2); }
   .hero-text span { display: block; }
   .head { display: grid; gap: 12px; margin-bottom: clamp(24px, 3vw, 40px); }
@@ -223,22 +207,6 @@
   .comp span:last-child { border-right: 0; }
 
   /* Calcolo */
-  .quote { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 24px; margin: 0 0 24px; }
-  .quote div { border-top: 1px solid var(--ink); padding-top: 10px; display: grid; gap: 6px; align-content: start; }
-  .quote dt { font-weight: 600; font-size: var(--t-m); letter-spacing: -0.01em; }
-  .quote dd { margin: 0; font-size: var(--t-s); color: var(--ink-2); line-height: 1.45; }
-  .quote dd.formula { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink); background: var(--cream); padding: 6px 8px; line-height: 1.5; }
-  @media (max-width: 960px) { .quote { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 560px) { .quote { grid-template-columns: 1fr; } }
-  .scala { display: grid; gap: 10px; margin: 10px 0 20px; }
-  .scala p { font-size: var(--t-s); color: var(--ink-2); line-height: 1.5; border-left: 2px solid var(--accent); padding: 2px 0 2px 14px; max-width: 78ch; }
-  .scala p:nth-child(2) { margin-left: clamp(12px, 3vw, 44px); }
-  .scala p:nth-child(3) { margin-left: clamp(24px, 6vw, 88px); }
-  .scala p:nth-child(4) { margin-left: clamp(36px, 9vw, 132px); }
-  .scala b { color: var(--ink); }
-  .esempio { border-left: 3px solid var(--accent); padding: 4px 0 4px 16px; font-size: var(--t-s); color: var(--ink-2); line-height: 1.55; max-width: 90ch; }
-  .esempio b { color: var(--ink); }
-  .formula-zona { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); margin-top: 12px; line-height: 1.7; }
   .limiti p { font-size: var(--t-s); color: var(--ink-2); max-width: 90ch; margin-top: 10px; }
 
   .foot { background: var(--night); }
@@ -248,27 +216,10 @@
 </head>
 <body>
 
-<header class="top">
-  <div class="wrap top-inner">
-    <a class="brand" href="#inizio" aria-label="Lume, inizio pagina">
-      <svg viewBox="0 0 40 44" aria-hidden="true">
-        <path d="M20 4 C20 4, 13 16, 13 24 C13 27.9, 16.1 31, 20 31 C23.9 31, 27 27.9, 27 24 C27 16, 20 4, 20 4 Z" fill="none" stroke="#151412" stroke-width="2"/>
-        <path d="M20 16 C20 16, 17 21, 17 24 C17 25.7, 18.3 27, 20 27 C21.7 27, 23 25.7, 23 24 C23 21, 20 16, 20 16 Z" fill="#D4A843"/>
-      </svg>
-      <b>lume.</b><span>Dove aprire</span>
-    </a>
-    <nav class="menu" aria-label="Sezioni">
-      <a href="#dati">Progetto</a><a href="#mappa-sez">Mappa</a><a href="#confronto">Confronto</a><a href="#calcolo">Calcolo</a>
-      <a class="strumento" href="bnb.html">B&amp;B</a><a class="cta" href="app.html">AntiChurn</a>
-      <span class="utente" id="utente"></span><button class="esci" id="esci" type="button">esci</button>
-    </nav>
-  </div>
-</header>
-
 <main id="inizio">
   <section class="wrap hero">
-    <h1>Dove aprire un punto vendita</h1>
-    <p class="hero-text"><span>Per chi non ha ancora clienti: ogni zona della città riceve un indice da 0 a 100.</span> <span>Contano le famiglie, i concorrenti vicini, il passaggio pedonale e i parcheggi.</span></p>
+    <h1>IPC <em class="sott">Indice di Potenzialità Commerciale</em></h1>
+    <p class="hero-text"><span>Dove aprire un punto vendita, senza i dati dei clienti: ogni zona riceve uno score da 0 a 100.</span> <span>Contano le famiglie, i concorrenti vicini, il passaggio pedonale e i parcheggi.</span></p>
   </section>
 
   <!-- PROGETTO -->
@@ -276,7 +227,7 @@
     <div class="section wrap">
       <div class="head">
         <h2>Dati del progetto</h2>
-        <p>Gli abitanti di tutti i comuni italiani sono già nella pagina. Concorrenti, vie pedonali, negozi, fermate e parcheggi si cercano su OpenStreetMap.</p>
+        <p>Gli abitanti di tutti i comuni italiani sono già nella pagina. Concorrenti, vie pedonali, negozi, fermate e parcheggi si cercano su OpenStreetMap. Hai già un parco clienti? <a class="link" href="app.html#ipc2" target="_top">Usa IPC²</a></p>
       </div>
       <div class="progetto">
         <div>
@@ -310,7 +261,7 @@
   <!-- MAPPA -->
   <section class="section wrap" id="mappa-sez">
     <div class="head">
-      <h2>Zone in cui aprire</h2>
+      <h2>Zone con l'IPC più alto</h2>
       <p id="map-sub"></p>
     </div>
     <div class="avviso" id="avviso" role="status"></div>
@@ -328,7 +279,7 @@
         <div id="mappa"></div>
       </div>
       <aside class="top10">
-        <h3 id="top-tit">Le zone con l'indice più alto</h3>
+        <h3 id="top-tit">Le zone con l'IPC più alto</h3>
         <p class="top10-sub" id="top-sub"></p>
         <div class="classifica" id="classifica"></div>
       </aside>
@@ -360,41 +311,36 @@
     <div class="tab" id="tab-citta"></div>
   </section>
 
+  </div>
+
   <!-- CALCOLO -->
   <section class="section wrap" id="calcolo">
     <div class="head">
-      <h2>Come si calcola l'indice di apertura</h2>
-      <p>L'indice è un algoritmo a punteggio: per ogni zona valuta quattro variabili e le riassume in un numero da 0 a 100.</p>
+      <h2>Come si calcola l'IPC</h2>
+      <p>Sette domande, una dopo l'altra: per ognuna il ragionamento, il calcolo e la fonte dei dati.</p>
     </div>
-    <dl class="quote">
-      <div><dt>Famiglie nel bacino</dt><dd class="formula">somma di: famiglie × ½ ^ (distanza ÷ <span data-p="meta"></span> m)</dd><dd>Famiglie residenti entro <span data-p="raggio"></span> m. Chi abita a <span data-p="meta"></span> metri vale la metà di chi abita accanto.</dd></div>
-      <div><dt>Famiglie conquistabili</dt><dd class="formula">famiglie nel bacino × quota conquistabile</dd><dd>La quota scende con il numero e la vicinanza dei concorrenti, categoria per categoria. Con un solo concorrente alla stessa distanza è la metà.</dd></div>
-      <div><dt>Passaggio pedonale</dt><dd class="formula">media di: vie pedonali, negozi, fermate, poli (ognuno ÷ il suo massimo)</dd><dd>Entro 500 m; il peso si dimezza ogni 150 m e una stazione vale 10 fermate. È una stima da ciò che attira persone, non un conteggio.</dd></div>
-      <div><dt>Parcheggi</dt><dd class="formula">posti auto entro 500 m, pesati per distanza, massimo 400</dd><dd>Il peso si dimezza ogni 150 m. Oltre 400 posti il vantaggio non cresce.</dd></div>
-    </dl>
-    <div class="scala">
-      <p><b>Zone.</b> Il territorio è diviso in esagoni di circa 0,11 km², 370 metri da un centro all'altro. Si valutano quelli con almeno 20 famiglie.</p>
-      <p><b>Punteggio 0-100.</b> Valore della zona ÷ valore più alto tra le zone di tutti i comuni del progetto × 100. Il massimo è comune, quindi gli indici di città diverse si possono confrontare.</p>
-      <p><b>Indice.</b> Media dei punteggi disponibili, con i pesi scelti. In partenza i pesi sono uguali.</p>
-      <p><b>Classifica a turni.</b> La zona migliore entra nella rete e il calcolo si ripete: le famiglie vicine sono già servite, quindi le zone accanto perdono punti. Tra due aperture restano almeno <span data-p="distanza"></span> metri.</p>
+    <div id="seq"></div>
+    <div id="risultati" hidden>
+      <h3 class="sub" id="es-tit"></h3>
+      <div id="es"></div>
+      <div id="top5"></div>
+      <details class="apri" style="margin-top:36px">
+        <summary>Dati usati e limiti</summary>
+        <div class="tab" id="fonti"></div>
+        <div class="limiti">
+          <p>L'indice ordina le zone, non prevede le vendite. Prima di firmare un contratto servono un sopralluogo e un conteggio dei passaggi davanti al locale.</p>
+          <p>Si valutano gli esagoni con almeno 20 famiglie. Il massimo è comune a tutte le città del progetto, quindi gli indici si possono confrontare da una città all'altra.</p>
+          <p>Il passaggio pedonale è una stima da ciò che attira persone, non un conteggio: una stazione vale 10 fermate.</p>
+          <p>Gli abitanti sono i residenti del 2021: chi lavora o studia in zona entra solo attraverso fermate, negozi e poli di attrazione. Affitti e locali liberi non sono nell'analisi.</p>
+          <p>OpenStreetMap è compilata da volontari e può non avere tutti i punti, soprattutto negozi di energia e agenzie. Quelli mancanti si aggiungono sulla mappa o nel file Excel.</p>
+        </div>
+      </details>
     </div>
-    <p class="esempio"><b>Esempio.</b> Una zona con 60 punti di famiglie, 40 di famiglie conquistabili, 50 di passaggio e 70 di parcheggi ha indice (60 + 40 + 50 + 70) ÷ 4 = 55.</p>
-    <div id="top5"></div>
-    <details class="apri" style="margin-top:36px">
-      <summary>Dati usati e limiti</summary>
-      <div class="tab" id="fonti"></div>
-      <div class="limiti">
-        <p>L'indice ordina le zone, non prevede le vendite. Prima di firmare un contratto servono un sopralluogo e un conteggio dei passaggi davanti al locale.</p>
-        <p>Gli abitanti sono i residenti del 2021: chi lavora o studia in zona entra solo attraverso fermate, negozi e poli di attrazione. Affitti e locali liberi non sono nell'analisi.</p>
-        <p>OpenStreetMap è compilata da volontari e può non avere tutti i punti, soprattutto negozi di energia e agenzie. Quelli mancanti si aggiungono sulla mappa o nel file Excel.</p>
-      </div>
-    </details>
   </section>
-  </div>
 </main>
 
 <footer class="foot"><div class="wrap foot-inner">
-  lume. Dove aprire un punto vendita · i calcoli avvengono nel browser. A OpenStreetMap arrivano solo il riquadro del comune e i tipi di attività da cercare.<br>
+  Lume Index, IPC · i calcoli avvengono nel browser. A OpenStreetMap arrivano solo il riquadro del comune e i tipi di attività da cercare.<br>
   Abitanti: griglia a 100 metri del censimento 2021, Commissione europea (JRC) ed Eurostat · Confini: ISTAT (CC BY), via openpolis · Stazioni: Trainline (ODbL) · Concorrenti e flussi: © OpenStreetMap contributors (ODbL), servizio Overpass di Private.coffee · Griglia esagonale H3 (Apache 2.0) · Mappa: Esri, HERE, Garmin, © OpenStreetMap.
 </div></footer>
 
@@ -405,11 +351,7 @@
 const SUPABASE_URL = 'https://bejcehbawytcwifvuobd.supabase.co'
 const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJlamNlaGJhd3l0Y3dpZnZ1b2JkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzY1MjUyNjMsImV4cCI6MjA5MjEwMTI2M30._OssTkFRKTuvbz-7aGDRiWGgTnK5hb6d2WerkPbkYfM'
 const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
-sb.auth.getSession().then(({ data }) => {
-  if (!data.session) { location.href = 'index.html'; return }
-  document.getElementById('utente').textContent = data.session.user.email
-})
-document.getElementById('esci').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html' }
+sb.auth.getSession().then(({ data }) => { if (!data.session) top.location.href = 'index.html' })
 
 // ───────────────────────── utilità
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
@@ -497,8 +439,8 @@ async function daFile(F) {
 // ───────────────────────── avvio
 async function mostra(D, P) {
   S.D = D; S.P = { ...S.P, ...P, pesi: { ...S.P.pesi, ...(P?.pesi || {}) } }; S.c = null; S.z = null; S.spenti.clear(); S.errore = null
-  await fase('Calcolo dell\'indice…')
-  $('#corpo').hidden = false
+  await fase('Calcolo dell\'IPC…')
+  $('#corpo').hidden = $('#risultati').hidden = false
   calcola(true); disegnaPesi()
   await fase('')
   $('#mappa-sez').scrollIntoView()
@@ -586,15 +528,14 @@ function calcola(primo) {
   S.R = LA.analizza(S.D, S.P)
   S.c = S.R.citta.find(c => c.nome === S.c?.nome) || S.R.citta[0]
   const gia = S.z && S.R.zone.find(z => z.z === S.z.z); S.z = gia || S.c.scelte[0]?.zona || null
-  $$('[data-p]').forEach(e => { e.textContent = fmt(S.R.P[e.dataset.p]) })
   disegna(primo)
 }
 function disegna(centra) {
   const c = S.c, D = S.D
-  $('#map-sub').textContent = `${D.nome}: ${S.R.citta.map(x => x.nome).join(', ')}. Le zone numerate sono le ${c.scelte.length} con l'indice più alto, ad almeno ${fmt(S.R.P.distanza)} metri l'una dall'altra e dai punti già aperti.`
+  $('#map-sub').textContent = `${D.nome}: ${S.R.citta.map(x => x.nome).join(', ')}. Le zone numerate sono le ${c.scelte.length} con l'IPC più alto, ad almeno ${fmt(S.R.P.distanza)} metri l'una dall'altra e dai punti già aperti.`
   $('#citta').innerHTML = S.R.citta.map(x => `<button type="button" aria-pressed="${x === c}">${esc(x.nome)}</button>`).join('')
   $$('#citta button').forEach((b, i) => b.onclick = () => { S.c = S.R.citta[i]; S.z = S.c.scelte[0]?.zona || null; disegna(true) })
-  disegnaAvviso(); disegnaMappa(centra); disegnaClassifica(); disegnaScheda(); disegnaMatrice(); disegnaCitta(); disegnaTop5(); disegnaFonti()
+  disegnaAvviso(); disegnaMappa(centra); disegnaClassifica(); disegnaScheda(); disegnaMatrice(); disegnaCitta(); disegnaSequenza(); disegnaEsempio(); disegnaTop5(); disegnaFonti()
 }
 const luogo = z => z.vicino ? 'vicino a ' + z.vicino : z.nota || ''
 const quantiConc = n => n ? `${fmt(n)} concorrent${n === 1 ? 'e' : 'i'} entro 500 m` : 'nessun concorrente entro 500 m'
@@ -602,7 +543,7 @@ const annue = (f, c) => c.tasso ? f * c.tasso : f
 const scelta = z => S.c.scelte.find(s => s.zona === z)
 
 const STRATI = [
-  ['indice', 'Dove aprire', 'indice di apertura, da 0 a 100', z => z.indice, v => fmt(v)],
+  ['indice', 'IPC', 'indice di potenzialità commerciale, da 0 a 100', z => z.indice, v => fmt(v)],
   ['classe', 'Domanda e concorrenza', 'famiglie nel bacino e quota conquistabile'],
   ['famiglie', 'Famiglie', 'famiglie nel bacino, pesate per distanza', z => z.v.famiglie, v => fmt(v)],
   ['conquistabili', 'Conquistabili', 'famiglie del bacino al netto dei concorrenti', z => z.v.conquistabili, v => fmt(v)],
@@ -697,7 +638,7 @@ function scegli(z, fumetto) {
   S.z = S.R.descrivi(z); evidenzia(); disegnaClassifica(); disegnaScheda()
   if (!fumetto) return
   const s = scelta(z), p = s ? s.punti : z.punti
-  L.popup().setLatLng([z.lat, z.lon]).setContent(`<b>${esc(z.nome)}</b>${luogo(z) ? ', ' + esc(luogo(z)) : ''}<br>Indice <b>${fmt(s ? s.indice : z.indice)}</b>${s ? ` · zona ${s.n}` : z.coperta ? ' · già servita da un tuo punto' : ''}
+  L.popup().setLatLng([z.lat, z.lon]).setContent(`<b>${esc(z.nome)}</b>${luogo(z) ? ', ' + esc(luogo(z)) : ''}<br>IPC <b>${fmt(s ? s.indice : z.indice)}</b>${s ? ` · zona ${s.n}` : z.coperta ? ' · già servita da un tuo punto' : ''}
     <table>${LA.CHIAVI.filter(k => p[k] != null && S.R.max[k] > 0).map(k => `<tr><td>${VAR[k]}</td><td><b>${fmt(p[k])}</b> punti</td></tr>`).join('')}</table>`).openOn(mappa)
 }
 
@@ -728,8 +669,8 @@ function formPunto(ll) {
 
 function disegnaClassifica() {
   const c = S.c
-  $('#top-tit').textContent = c.scelte.length ? `Le ${c.scelte.length} zone con l'indice più alto a ${c.nome}` : 'Nessuna zona da proporre'
-  $('#top-sub').textContent = 'Indice da 0 a 100. Dalla seconda zona in poi tiene conto dei negozi già scelti.'
+  $('#top-tit').textContent = c.scelte.length ? `Le ${c.scelte.length} zone con l'IPC più alto a ${c.nome}` : 'Nessuna zona da proporre'
+  $('#top-sub').textContent = 'IPC da 0 a 100. Dalla seconda zona in poi tiene conto dei negozi già scelti.'
   $('#classifica').innerHTML = c.scelte.map((s, i) => { const z = s.zona, n = z.conc.reduce((t, x) => t + x.entro500, 0)
     return `<button type="button" data-i="${i}" aria-pressed="${z === S.z}"><span class="pick" style="width:22px;height:22px;line-height:18px;font-size:10px">${s.n}</span><span>${esc(z.nome)}<small>${z.vicino || z.nota ? esc(z.vicino || z.nota) + ' · ' : ''}${fmt(annue(s.conquistabili, c))} famiglie${c.tasso ? ' l\'anno' : ''}${S.D.concorrenti.length ? ' · ' + quantiConc(n) : ''}</small></span><b>${fmt(s.indice)}</b></button>` }).join('')
   $$('#classifica button').forEach(b => b.onclick = () => {
@@ -746,7 +687,7 @@ function disegnaScheda() {
     passaggio: [z.segnali.vie > 0 && 'via pedonale vicina', z.segnali.negozi >= 1 && `${fmt(z.segnali.negozi)} negozi`, z.segnali.trasporti >= 1 && `${fmt(z.segnali.trasporti)} fermate`, z.segnali.poli > .1 && 'un polo vicino'].filter(Boolean).join(', ') || 'pochi segnali', parcheggi: `${fmt(z.v.parcheggi)}${z.v.parcheggi >= S.R.P.postiMax ? ' o più' : ''} posti auto pesati` }
   $('#scheda').innerHTML = `<div class="sch-testa">
       <h3>${esc(z.nome)}</h3><p>${esc(c.nome)}${luogo(z) ? ', ' + esc(luogo(z)) : ''}</p>
-      <p class="sch-ind"><b>${fmt(s ? s.indice : z.indice)}</b><span>${s ? `indice, zona ${s.n} di ${c.scelte.length}` : z.coperta ? 'indice, ma la zona è già servita da un tuo punto' : 'indice'}</span></p>
+      <p class="sch-ind"><b>${fmt(s ? s.indice : z.indice)}</b><span>${s ? `IPC, zona ${s.n} di ${c.scelte.length}` : z.coperta ? 'IPC, ma la zona è già servita da un tuo punto' : 'IPC'}</span></p>
       ${conConc() ? `<p>${CLASSI[z.classe][1]}: ${CLASSI[z.classe][2]}.</p>` : ''}
       <div class="azioni" style="margin-top:8px"><a class="link" href="https://www.google.com/maps?q=${g}" target="_blank" rel="noopener">Google Maps</a><a class="link" href="https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${g}" target="_blank" rel="noopener">Street View</a></div>
     </div>
@@ -776,7 +717,7 @@ function disegnaMatrice() {
   grafico = new Chart($('#g-matrice'), { type: 'scatter', plugins: [quad],
     data: { datasets: Object.keys(CLASSI).map(k => ({ label: CLASSI[k][1], data: c.zone.filter(z => z.classe === k).map(xy), backgroundColor: CLASSI[k][0] + 'CC', pointRadius: 3.5, pointHoverRadius: 6, borderWidth: 0 })) },
     options: { maintainAspectRatio: false, animation: false, onClick: (e, el) => { if (!el.length) return; const z = grafico.data.datasets[el[0].datasetIndex].data[el[0].index].z; mappa.setView([z.lat, z.lon], 14.5, { animate: false }); scegli(z, true); $('#mappa-sez').scrollIntoView() },
-      plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { label: t => { const z = S.R.descrivi(t.raw.z); return [z.nome + (luogo(z) ? ', ' + luogo(z) : ''), `${fmt(z.v.famiglie)} famiglie nel bacino`, `quota conquistabile ${pct(z.quota, 1)}`, `indice ${fmt(z.indice)}`] } } } },
+      plugins: { legend: { display: false }, tooltip: { displayColors: false, callbacks: { label: t => { const z = S.R.descrivi(t.raw.z); return [z.nome + (luogo(z) ? ', ' + luogo(z) : ''), `${fmt(z.v.famiglie)} famiglie nel bacino`, `quota conquistabile ${pct(z.quota, 1)}`, `IPC ${fmt(z.indice)}`] } } } },
       scales: { x: { min: 0, title: { display: true, text: 'Famiglie nel bacino, pesate per distanza' }, ticks: { callback: v => fmt(v) } }, y: { min: 0, max: 100, title: { display: true, text: 'Quota conquistabile' }, ticks: { callback: v => v + '%' } } } } })
   $('#classi').innerHTML = Object.entries(CLASSI).map(([k, [col, n, d]]) => `<div><i style="background:${col}"></i><b>${n}</b><span>${fmt(c.zone.filter(z => z.classe === k).length)} zone</span><p>${d[0].toUpperCase() + d.slice(1)}.</p></div>`).join('') +
     '<p class="label">Le linee tratteggiate dividono a metà le zone della città. I numeri sono le zone della classifica.</p>'
@@ -784,19 +725,64 @@ function disegnaMatrice() {
 
 function disegnaCitta() {
   const e = energia()
-  $('#tab-citta').innerHTML = `<table><thead><tr><th class="l">Comune</th><th>Abitanti</th><th>Famiglie</th>${e ? '<th>Cambiano fornitore<small>in un anno</small></th>' : ''}<th>Concorrenti<small>ogni 10.000 famiglie</small></th><th>Già aperti</th><th class="l">Prima zona</th><th>Indice</th><th>Conquistabili<small>${e ? 'nella prima zona, in un anno' : 'nella prima zona'}</small></th></tr></thead><tbody>${
+  $('#tab-citta').innerHTML = `<table><thead><tr><th class="l">Comune</th><th>Abitanti</th><th>Famiglie</th>${e ? '<th>Cambiano fornitore<small>in un anno</small></th>' : ''}<th>Concorrenti<small>ogni 10.000 famiglie</small></th><th>Già aperti</th><th class="l">Prima zona</th><th>IPC</th><th>Conquistabili<small>${e ? 'nella prima zona, in un anno' : 'nella prima zona'}</small></th></tr></thead><tbody>${
     S.R.citta.map(c => { const s = c.scelte[0]; return `<tr><td class="l"><b>${esc(c.nome)}</b></td><td>${fmt(c.abitanti)}</td><td>${fmt(c.famiglie)}</td>${e ? `<td>${fmt(c.cambi)}<small>${pct(c.tasso, 1)}</small></td>` : ''}<td>${S.D.concorrenti.length ? fmt(c.concorrenti / c.famiglie * 1e4, 1) : '—'}<small>${fmt(c.concorrenti)} in tutto</small></td><td>${fmt(c.aperti)}</td><td class="l">${s ? esc(s.zona.nome) + (s.zona.vicino ? `<small>${esc(s.zona.vicino)}</small>` : '') : '—'}</td><td class="ind">${s ? fmt(s.indice) : '—'}</td><td>${s ? fmt(annue(s.conquistabili, c)) : '—'}</td></tr>` }).join('')}</tbody></table>`
 }
+
+// ───────────────────────── spiegazione: sequenza dei ragionamenti ed esempio, come nelle slide
+const LS = window.LumeSchema, minuscolo = v => v.map(c => c.charAt(0).toLowerCase() + c.slice(1)).join(', ')
+const pesiUguali = K => !S.R || K.every(k => S.R.P.pesi[k] === S.R.P.pesi[K[0]])
+function disegnaSequenza() {
+  const P = S.R ? S.R.P : LA.PARAMETRI, K = S.R ? S.R.presenti : LA.CHIAVI, m = LS.metri
+  const punti = { prova: 'Simulati nel file di prova', osm: 'OpenStreetMap', file: 'File caricato', vuoto: 'Da cercare su OpenStreetMap' }[S.D ? S.D.fonte : 'vuoto'], cat = S.D && S.D.categorie.length > 1 ? `, media di ${S.D.categorie.length} categorie: ${esc(minuscolo(S.D.categorie.map(c => c.nome)))}` : ''
+  LS.sequenza($('#seq'), [
+    { c: 'grigio', domanda: 'Quali zone confronto?', perche: 'Esagoni uguali. Dal centro di ognuno misuro i metri: più un punto è lontano, meno conta', calcolo: LS.righello(P.meta, P.raggio), fonte: 'Griglia H3 (0,11 km² l\'uno), confini ISTAT' },
+    { c: 'teal', domanda: 'Quante famiglie vicine?', perche: `Conto quelle entro ${m(P.raggio)}`, calcolo: `famiglie × peso: 100 famiglie a ${m(P.meta)} contano come 50`, fonte: 'Censimento 2021 (Eurostat, JRC), componenti per famiglia ISTAT' },
+    { c: 'oliva', domanda: 'Quante conquistabili?', perche: 'Ogni famiglia si divide tra te e i concorrenti in base a due distanze: chi è più vicino ne prende di più. Poi le sommo tutte',
+      calcolo: LS.strada({ a: 1, b: 2, casa: '100 famiglie', sopra: [`${m(P.meta)}: ½`, `${m(2 * P.meta)}: ¼`] }) + 'tua quota = ½ ÷ (½ + ¼) = <b>67%</b><br>100 famiglie × ½ × 67% = <b>33 conquistabili</b>', fonte: `Concorrenti: ${punti.toLowerCase().replace('openstreetmap', 'OpenStreetMap')}${cat}` },
+    { c: 'magenta', domanda: 'Quanta gente a piedi?', perche: 'Conto quello che porta passaggio', calcolo: `vie pedonali, negozi, fermate, poli × peso, fino a ${m(P.vicinato)}, metà peso ogni ${m(P.metaPasso)}`, fonte: punti + (S.D?.fonte === 'prova' ? ', tranne vie pedonali e stazioni' : '') },
+    { c: 'viola', domanda: 'Quanti posti auto?', perche: 'Conto quelli raggiungibili a piedi', calcolo: `posti × peso, fino a ${m(P.vicinato)}, metà peso ogni ${m(P.metaPasso)}, massimo ${fmt(P.postiMax)}`, fonte: punti },
+    { c: 'accento', domanda: 'Quanto vale la zona?', perche: 'La confronto con la migliore', calcolo: `punteggio = zona ÷ migliore × 100<br>IPC = media ${pesiUguali(K) ? '' : 'pesata '}${K.length === 1 ? 'dei punteggi disponibili' : `dei ${K.length} punteggi`}`, fonte: 'Nessun dato nuovo' },
+    { c: 'oro', domanda: 'Dove aprire?', perche: `La più alta, poi la migliore ad almeno ${m(P.distanza)}`, calcolo: 'ogni zona scelta diventa un tuo negozio e il calcolo riparte', fonte: S.D?.aperti.length ? `${fmt(S.D.aperti.length)} punti già aperti nel progetto` : 'Punti già aperti, se ci sono' },
+  ])
+}
+// i conti della prima zona, rifatti dai dati di partenza
+function contiZona(z) {
+  const P = S.R.P, D = S.D, w = d => Math.pow(.5, d / P.meta), dist = (a, b) => LA.metri(a.lat, a.lon, b.lat, b.lon), som = (v, f) => v.reduce((t, x) => t + f(x), 0)
+  const celle = S.R.celle.map(x => ({ x, d: dist(x, z) })).filter(q => q.d <= P.raggio), vicine = celle.filter(q => q.d <= P.vicinato)
+  const attorno = (v, x) => som(v, p => { const d = dist(p, x); return d <= P.raggio ? w(d) : 0 }), mie = D.aperti.filter(p => dist(p, z) <= 2 * P.raggio)
+  const quote = D.categorie.filter(c => c.peso > 0 && D.concorrenti.some(p => p.categoria === c.nome)).map(c => {
+    const v = D.concorrenti.filter(p => p.categoria === c.nome && dist(p, z) <= 2 * P.raggio); let n = 0, t = 0
+    for (const { x, d } of celle) { const q = w(d); n += x.fam * q * q / (q + attorno(v, x) + attorno(mie, x)); t += x.fam * q }
+    return [c.nome, t ? n / t : 0]
+  })
+  return { abitanti: som(celle, q => q.x.ab), famiglie: som(celle, q => q.x.fam), posti: som(vicine, q => q.x.posti), quote }
+}
+function disegnaEsempio() {
+  const c = S.c, s = c.scelte[0], K = S.R.presenti; $('#es-tit').hidden = $('#es').hidden = !s || !K.length; if (!s || !K.length) return
+  const z = s.zona, P = S.R.P, n = contiZona(z), w = P.pesi, uguali = pesiUguali(K), tot = K.reduce((t, k) => t + w[k], 0), segni = { vie: 'vie pedonali', negozi: 'negozi', trasporti: 'fermate', poli: 'poli' }
+  const voci = {
+    famiglie: { c: 'teal', domanda: 'Quante famiglie vicine?', dettaglio: `${fmt(n.abitanti)} abitanti ÷ ${fmt(n.abitanti / n.famiglie, 2).replace(/0$/, '')} = ${fmt(n.famiglie)} famiglie; pesate per distanza contano ${fmt(z.v.famiglie)}`, valore: fmt(z.v.famiglie), massimo: fmt(S.R.max.famiglie) },
+    conquistabili: { c: 'oliva', domanda: 'Quante conquistabili?', dettaglio: `${fmt(z.v.famiglie)} famiglie × quota ${n.quote.length > 1 ? 'media ' : ''}${pct(s.quota, 1)}${n.quote.length > 1 ? ': ' + n.quote.map(([t, q]) => `${esc(minuscolo([t]))} ${pct(q)}`).join(', ') : ''}`, valore: fmt(s.conquistabili), massimo: fmt(S.R.max.conquistabili) },
+    passaggio: { c: 'magenta', domanda: 'Quanta gente a piedi?', dettaglio: `${S.R.segnali.map(k => `${segni[k]} ${fmt(z.segnali[k] / S.R.maxS[k] * 100)}`).join(', ')}: in media ${fmt(z.v.passaggio * 100, 1)}`, valore: fmt(z.v.passaggio * 100, 1), massimo: fmt(S.R.max.passaggio * 100, 1) },
+    parcheggi: { c: 'viola', domanda: 'Quanti posti auto?', dettaglio: `${fmt(n.posti)} entro ${LS.metri(P.vicinato)}, pesati contano ${fmt(z.v.parcheggi)}${z.v.parcheggi >= P.postiMax ? ', il massimo' : ''}`, valore: fmt(z.v.parcheggi), massimo: fmt(S.R.max.parcheggi) },
+  }
+  $('#es-tit').textContent = `Esempio: ${z.nome}, ${c.nome}`
+  LS.esempio($('#es'), { zone: `${fmt(S.R.zone.length)} esagoni${S.R.citta.length > 1 ? ` in ${S.R.citta.length} comuni, ${fmt(c.zone.length)} a ${esc(c.nome)}` : ` a ${esc(c.nome)}`}: questo è ${esc(z.nome)}`, colonne: [esc(z.nome), 'migliore'],
+    voci: K.map(k => ({ ...voci[k], punti: s.punti[k] })), finale: { valore: fmt(s.indice), nome: `IPC di ${esc(z.nome)}`, somma: uguali ? `${K.map(k => fmt(s.punti[k])).join(' + ')}${K.length > 1 ? `<br>diviso ${K.length}` : ''}` : K.map(k => `${fmt(s.punti[k])} × ${pct(w[k] / tot)}`).join(' + ') },
+    fila: { domanda: 'Dove aprire?', perche: `La più alta, poi almeno ${LS.metri(P.distanza)} di distanza`, zone: c.scelte.map(x => [esc(x.zona.nome), `IPC ${fmt(x.indice)}`]) },
+    nota: `${S.D.fonte === 'prova' ? 'Abitanti reali, censimento 2021. Concorrenti, negozi, fermate e posti auto simulati: la classifica è solo dimostrativa. ' : ''}Distanze in linea d'aria, valori arrotondati.` })
+}
+disegnaSequenza()
 
 function disegnaTop5() {
   const c = S.c, T = c.scelte.slice(0, 5), K = S.R.presenti; if (!T.length) { $('#top5').innerHTML = ''; return }
   const val = { famiglie: s => fmt(s.zona.v.famiglie), conquistabili: s => fmt(s.conquistabili), passaggio: s => pct(s.zona.v.passaggio, 0), parcheggi: s => fmt(s.zona.v.parcheggi) }
-  const mas = { famiglie: v => fmt(v), conquistabili: v => fmt(v), passaggio: v => pct(v, 0), parcheggi: v => fmt(v) }, a = T[0], w = S.R.P.pesi, uguali = K.every(k => w[k] === w[K[0]])
-  $('#top5').innerHTML = `<h3 class="sub">Le prime ${T.length} zone di ${esc(c.nome)}: come si compone l'indice</h3>
-    <p class="sub-p">Per ogni variabile: valore nella zona, punteggio rispetto al massimo del progetto e contributo all'indice. L'indice è la somma dei contributi.</p>
-    <div class="tab"><table><thead><tr><th class="l">#</th><th class="l">Zona</th>${K.map(k => `<th><i style="background:${COL_VAR[k]}"></i>${VAR[k]}<small>massimo ${mas[k](S.R.max[k])}</small></th>`).join('')}<th>Indice</th><th class="l">Composizione</th></tr></thead><tbody>${
-      T.map(s => `<tr><td class="l">${s.n}</td><td class="l">${esc(s.zona.nome)}${s.zona.vicino ? `<small>${esc(s.zona.vicino)}</small>` : ''}</td>${K.map(k => `<td>${val[k](s)}<small>${fmt(s.punti[k])} pt · +${fmt(s.contributi[k], 1)}</small></td>`).join('')}<td class="ind">${fmt(s.indice)}</td><td class="l"><div class="comp" title="${K.map(k => `${VAR[k]} ${fmt(s.contributi[k], 1)}`).join(' · ')}">${K.map(k => `<span style="width:${s.contributi[k]}%;background:${COL_VAR[k]}"></span>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>
-    <p class="formula-zona">Zona 1 (${esc(a.zona.nome)}): ${uguali ? `(${K.map(k => fmt(a.punti[k], 1)).join(' + ')}) ÷ ${K.length}` : `${K.map(k => `${fmt(a.punti[k], 1)} × ${fmt(w[k] / K.reduce((s, x) => s + w[x], 0) * 100)}%`).join(' + ')}`} = indice ${fmt(a.indice, 1)}.</p>`
+  const mas = { famiglie: v => fmt(v), conquistabili: v => fmt(v), passaggio: v => pct(v, 0), parcheggi: v => fmt(v) }
+  $('#top5').innerHTML = `<h3 class="sub">Le prime ${T.length} zone di ${esc(c.nome)}: come si compone l'IPC</h3>
+    <p class="sub-p">Per ogni variabile: valore nella zona, punteggio rispetto al massimo del progetto e contributo all'IPC, che è la somma dei contributi.</p>
+    <div class="tab"><table><thead><tr><th class="l">#</th><th class="l">Zona</th>${K.map(k => `<th><i style="background:${COL_VAR[k]}"></i>${VAR[k]}<small>massimo ${mas[k](S.R.max[k])}</small></th>`).join('')}<th>IPC</th><th class="l">Composizione</th></tr></thead><tbody>${
+      T.map(s => `<tr><td class="l">${s.n}</td><td class="l">${esc(s.zona.nome)}${s.zona.vicino ? `<small>${esc(s.zona.vicino)}</small>` : ''}</td>${K.map(k => `<td>${val[k](s)}<small>${fmt(s.punti[k])} pt · +${fmt(s.contributi[k], 1)}</small></td>`).join('')}<td class="ind">${fmt(s.indice)}</td><td class="l"><div class="comp" title="${K.map(k => `${VAR[k]} ${fmt(s.contributi[k], 1)}`).join(' · ')}">${K.map(k => `<span style="width:${s.contributi[k]}%;background:${COL_VAR[k]}"></span>`).join('')}</div></td></tr>`).join('')}</tbody></table></div>`
 }
 
 function disegnaFonti() {
@@ -811,7 +797,7 @@ function disegnaFonti() {
 // pesi e parametri
 function disegnaPesi() {
   const w = S.P.pesi, P = { ...LA.PARAMETRI, ...S.P }
-  const quota = k => { if (!(S.R.max[k] > 0)) return 'dato non caricato'; const t = LA.CHIAVI.reduce((s, x) => s + (S.R.max[x] > 0 ? w[x] : 0), 0); return (t ? pct(w[k] / t) : '0%') + ' dell\'indice' }
+  const quota = k => { if (!(S.R.max[k] > 0)) return 'dato non caricato'; const t = LA.CHIAVI.reduce((s, x) => s + (S.R.max[x] > 0 ? w[x] : 0), 0); return (t ? pct(w[k] / t) : '0%') + ' dell\'IPC' }
   $('#pesi').innerHTML = LA.CHIAVI.map(k => `<label>${VAR[k]}<input type="range" min="0" max="3" step="0.5" value="${w[k]}" data-w="${k}"><output>${quota(k)}</output></label>`).join('') +
     [['raggio', 'Raggio del bacino, metri', 500, 5000, 100], ['meta', 'Distanza di dimezzamento, metri', 100, 3000, 50], ['distanza', 'Distanza minima tra due punti, metri', 200, 5000, 100]].map(([k, t, a, b, s]) => `<label>${t}<input type="number" min="${a}" max="${b}" step="${s}" value="${P[k]}" data-n="${k}"></label>`).join('')
   let tm; const poi = () => { clearTimeout(tm); tm = setTimeout(() => calcola(), 180) }

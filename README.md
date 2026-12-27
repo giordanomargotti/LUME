@@ -1,19 +1,35 @@
 # Lume
 
-Tre strumenti con lo stesso login:
-- **AntiChurn** (`app.html`), per chi ha clienti;
-- **Dove aprire un punto vendita** (`apertura.html`), per chi non li ha ancora;
-- **Dove aprire un B&B** (`bnb.html`).
+Due servizi con lo stesso login (`index.html`, Supabase), scelti in alto in `app.html`:
+- **Lume AntiChurn**: data discovery, personas, scoring;
+- **Lume Index**: tre indici di prossimità, ognuno con la sua mappa e la spiegazione del calcolo.
 
-Ogni strumento ha il suo motore. Il B&B usa da `js/lume-apertura.js` solo la geometria (griglia, distanze, abitanti).
+| Indice | Che cosa fa | Dove si trova | Motore |
+|---|---|---|---|
+| IPC, Indice di Potenzialità Commerciale | dove aprire un punto vendita, senza dati dei clienti | `apertura.html` | `js/lume-apertura.js` |
+| IPC², IPC potenziato con la base clienti | dove intervenire, con clienti attivi, persi e potenziali | `app.html` | `app.html` e `js/lume-ml.js` |
+| ISM, Indice per lo Score di Marginalità | affitti brevi e B&B, margine annuo per camera | `bnb.html` | `js/lume-bnb.js` |
 
-## AntiChurn
+Tutti i calcoli girano nel browser: i dati dei clienti non vengono inviati a nessun server.
 
-"Conosci i tuoi clienti": scoring del rischio di churn, customer personas e mappa a esagoni.
-Login con Supabase (`index.html`), app in `app.html`. Tutti i calcoli girano nel browser: i dati dei clienti non vengono inviati a nessun server.
+Indirizzi: `app.html#antichurn`, `#variabili`, `#personas`, `#scoring`, `#index`, `#ipc`, `#ipc2`, `#ism`.
+IPC e ISM si aprono dentro `app.html` e restano aperti con i loro dati passando da uno strumento all'altro. Aperte da sole, `apertura.html` e `bnb.html` rimandano ad `app.html`; con `?solo` restano da sole, per le prove.
+AntiChurn e IPC² usano lo stesso file dei clienti: si carica una volta sola.
+
+La spiegazione del calcolo (sequenza delle domande ed esempio con i numeri dell'analisi) è in `js/lume-schema.js` e `css/lume-schema.css`, uguale per i tre indici.
+
+## IPC²
+Esagoni H3 da 0,7 km² (5 o 36 se i clienti sono sparsi) con almeno 8 clienti. Quattro quote, ognuna in punteggio 0-100 (quota ÷ quota massima):
+- potenziali: (famiglie − clienti attivi) ÷ famiglie, cella per cella;
+- persi: cessati in 12 mesi ÷ (attivi + cessati);
+- a rischio: attivi in fascia alta ÷ attivi, dallo score di AntiChurn;
+- esposti: attivi con un concorrente entro 1 km e più vicino del punto vendita ÷ attivi.
+
+IPC² = media dei punteggi disponibili.
+Famiglie: file ISTAT per numero civico in `dati/istat/` se ci sono; altrimenti abitanti del censimento 2021 (`dati/popolazione/`) ÷ 2,21 componenti per famiglia. Nella demo sono simulate.
 
 ## File
-- `app.html` · pagina dell'app (variabili, personas, scoring, mappa)
+- `app.html` · menu dei servizi, AntiChurn (variabili, personas, scoring), scelta degli indici e IPC²
 - `js/lume-ml.js` · modelli in JavaScript: regressione logistica, random forest, gradient boosting, k-means, AUC, lift
 - `dati/lume_antichurn_dati_demo.xlsx` · dati ipotetici: 50.000 clienti in tutta Italia, 80% tra Roma, Milano e Napoli
 - `dati/demo/lume_demo.json` · gli stessi dati in JSON compatto, caricati dal pulsante "Prova con i dati demo"
@@ -36,7 +52,7 @@ della sezione; somma per cella H3 di risoluzione 10 (circa 0,015 km²). Le sezio
 distribuiscono per area. Escono file in `dati/istat/h3r10/`, da caricare su GitHub. L'app legge solo i riquadri dove
 ci sono clienti e toglie i clienti attivi cella per cella, nel browser.
 
-## Dove aprire un punto vendita
+## IPC: dove aprire un punto vendita
 Pagina `apertura.html`, motore `js/lume-apertura.js`, ricerca su OpenStreetMap `js/lume-osm.js`.
 
 Per ogni esagono H3 di risoluzione 9 (circa 0,11 km²) quattro variabili, ognuna in punteggio 0-100 (valore ÷ massimo del progetto):
@@ -45,7 +61,7 @@ Per ogni esagono H3 di risoluzione 9 (circa 0,11 km²) quattro variabili, ognuna
 - passaggio pedonale: media di vie pedonali, negozi, fermate e stazioni, poli di attrazione, entro 500 m;
 - parcheggi: posti auto entro 500 m, massimo 400.
 
-Indice = media pesata. Classifica a turni: ogni zona scelta entra nella rete e il calcolo si ripete, con almeno 1 km tra due punti.
+IPC = media pesata. Classifica a turni: ogni zona scelta entra nella rete e il calcolo si ripete, con almeno 1 km tra due punti.
 
 Dati:
 - `dati/popolazione/` e `dati/comuni/` · abitanti 2021 per esagono e confini di tutti i comuni italiani, generati da `strumenti/popolazione_h3.py`
@@ -53,13 +69,13 @@ Dati:
 - concorrenti e flussi reali: li cerca il browser di chi usa la pagina, dal servizio Overpass di Private.coffee; copia nel browser per 30 giorni
 - `strumenti/prova_apertura.cjs` · controlli del motore
 
-## Dove aprire un B&B
+## ISM: affitti brevi e B&B
 Pagina `bnb.html`, motore `js/lume-bnb.js`, ricerca di attrazioni e stazioni in `js/lume-osm.js` (`cercaTurismo`).
 
 Per ogni esagono, una camera per due in un anno:
 - prezzo a notte = prezzo medio di una camera in città × livello di prezzo della zona × mese;
 - notti vendute = giorni del mese × occupazione media in città × livello di domanda della zona;
-- margine = ricavo − commissioni − costi a notte − affitto.
+- ISM = margine = ricavo − commissioni − costi a notte − affitto.
 
 Il livello viene dagli annunci entro 1 km (un annuncio a 250 metri pesa la metà), confrontati con quelli dello stesso tipo e numero di ospiti; la domanda dalle recensioni di 12 mesi (metodo Inside Airbnb: metà degli ospiti recensisce, 3 notti a soggiorno).
 Dove gli annunci sono pochi il livello si completa con attrazioni, stazioni e tempo dall'aeroporto, con pesi ricavati dalle altre zone della città.
