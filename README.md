@@ -1,43 +1,55 @@
 # Lume
 
 Due servizi con lo stesso login (`index.html`, Supabase), scelti in alto in `app.html`:
-- **Lume AntiChurn**: data discovery, personas, scoring;
+- **Lume AntiChurn**: ETL, clustering, score anti churn, marketing insight per settore;
 - **Lume Index**: tre indici di prossimità, ognuno con la sua mappa e la spiegazione del calcolo.
 
 | Indice | Che cosa fa | Dove si trova | Motore |
 |---|---|---|---|
 | IPC, Indice di Potenzialità Commerciale | dove aprire un punto vendita, senza dati dei clienti | `apertura.html` | `js/lume-apertura.js` |
-| IPC², IPC potenziato con la base clienti | dove intervenire, con clienti attivi, persi e potenziali | `app.html` | `app.html` e `js/lume-ml.js` |
+| IPC², IPC potenziato con la base clienti | dove intervenire, con clienti attivi, persi e potenziali | `app.html` | `app.html` |
 | ISM, Indice per lo Score di Marginalità | affitti brevi e B&B, margine annuo per camera | `bnb.html` | `js/lume-bnb.js` |
 
 Tutti i calcoli girano nel browser: i dati dei clienti non vengono inviati a nessun server.
 
-Indirizzi: `app.html#antichurn`, `#variabili`, `#personas`, `#scoring`, `#index`, `#ipc`, `#ipc2`, `#ism`.
+Indirizzi: `app.html#antichurn`, `#etl`, `#clustering`, `#score`, `#insight`, `#index`, `#ipc`, `#ipc2`, `#ism` (i vecchi `#variabili`, `#personas`, `#scoring` portano ai passaggi nuovi).
 IPC e ISM si aprono dentro `app.html` e restano aperti con i loro dati passando da uno strumento all'altro. Aperte da sole, `apertura.html` e `bnb.html` rimandano ad `app.html`; con `?solo` restano da sole, per le prove.
 AntiChurn e IPC² usano lo stesso file dei clienti: si carica una volta sola.
 
 La spiegazione del calcolo (sequenza delle domande ed esempio con i numeri dell'analisi) è in `js/lume-schema.js` e `css/lume-schema.css`, uguale per i tre indici.
 
+## Lume AntiChurn
+Quattro passaggi apribili nella stessa pagina, uno alla volta. Il metodo è quello della skill customer-retention-management; le soglie senza fonte sono valori pratici.
+
+1. **ETL** (`js/lume-etl.js`). Legge uno o più file Excel o CSV con nomi di colonna qualsiasi: riconosce tipi e campi, pulisce (date, numeri, vuoti scritti a mano, varianti, unità, coordinate, doppioni), porta tutto a una riga per cliente, collega le tabelle con più righe per cliente e calcola le variabili prima dell'uscita. Chiede solo i campi che non trova. Churn: data di uscita, stato, oppure inattività (soglia sopra il 90% degli intervalli fra due acquisti). Uscite non evitabili (decesso, trasloco, morosità, chiusura dell'azienda, passaggio interno) escluse. Con date di uscita il disegno è retrospettivo, con gli acquisti è prospettico.
+2. **Analisi delle variabili, clustering e score** (`js/lume-analisi.js`). IV, Mann-Whitney, chi-quadro, V di Cramér, Spearman, VIF, esclusione dei campi che esistono solo per chi è uscito. K-means e K-prototypes a confronto: silhouette, gruppi di almeno il 5%, stabilità di Jaccard su 100 ricampionamenti, nomi dai dati (modificabili), regole per il CRM. Score: 70/30, LASSO con `lambda.1se`, random forest e gradient boosting calibrati; un modello più complesso si adotta solo se in cross-validation guadagna più di 0,02 di AUC e il test lo conferma. Fasce: 5% alto, 25% medio, 70% basso.
+3. **Marketing insight** (`js/lume-insight.js`). Matrice rischio × valore, un segnale principale per cliente, fino a 5 schede ordinate per margine a rischio, win-back, test contatto sì/no con controllo casuale e differenza minima rilevabile, lista contatti filtrata per consensi. Costi, clienti trattenuti e margine mancante sono ipotesi modificabili in pagina.
+4. **Settori** (`js/lume-settori.js`): parole che fanno riconoscere il settore, nomi di colonna, azioni per ogni segnale e studi con la fonte. Un settore nuovo si aggiunge lì.
+
+Interfaccia ed esportazioni in `js/antichurn.js` e `css/antichurn.css`. File Excel: report ETL (tabelle, correzioni, dizionario, analisi, dataset), score per cliente (motivi, gruppi, regole), lista contatti (esclusi, schede, istruzioni del test).
+
 ## IPC²
 Esagoni H3 da 0,7 km² (5 o 36 se i clienti sono sparsi) con almeno 8 clienti. Quattro quote, ognuna in punteggio 0-100 (quota ÷ quota massima):
 - potenziali: (famiglie − clienti attivi) ÷ famiglie, cella per cella;
-- persi: cessati in 12 mesi ÷ (attivi + cessati);
-- a rischio: attivi in fascia alta ÷ attivi, dallo score di AntiChurn;
+- persi: usciti nella finestra di esito ÷ (attivi + usciti), senza le uscite non evitabili;
+- a rischio: attivi con score almeno doppio del churn medio ÷ attivi, dallo score di AntiChurn;
 - esposti: attivi con un concorrente entro 1 km e più vicino del punto vendita ÷ attivi.
 
 IPC² = media dei punteggi disponibili.
 Famiglie: file ISTAT per numero civico in `dati/istat/` se ci sono; altrimenti abitanti del censimento 2021 (`dati/popolazione/`) ÷ 2,21 componenti per famiglia. Nella demo sono simulate.
 
 ## File
-- `app.html` · menu dei servizi, AntiChurn (variabili, personas, scoring), scelta degli indici e IPC²
-- `js/lume-ml.js` · modelli in JavaScript: regressione logistica, random forest, gradient boosting, k-means, AUC, lift
-- `dati/lume_antichurn_dati_demo.xlsx` · dati ipotetici: 50.000 clienti in tutta Italia, 80% tra Roma, Milano e Napoli
-- `dati/demo/lume_demo.json` · gli stessi dati in JSON compatto, caricati dal pulsante "Prova con i dati demo"
+- `app.html` · menu dei servizi, apertura di AntiChurn, scelta degli indici e IPC²
+- `js/lume-base.js` · media, quantile, distanze
+- `js/lume-demo.js` · dati simulati per telefonia, retail, e-commerce, banche, assicurazioni e abbonamenti
+- `dati/lume_antichurn_dati_demo.xlsx` · demo energia, dati ipotetici: 50.000 clienti in tutta Italia, 80% tra Roma, Milano e Napoli, nella forma grezza di un CRM
+- `dati/demo/lume_demo.json` · gli stessi dati in JSON, caricati dal pulsante "Prova con i dati demo"
 - `dati/demo/famiglie_h3r10.json` · famiglie simulate per lo strato "clienti potenziali" della demo (non sono dati ISTAT)
 - `strumenti/istat_famiglie_h3.py` · famiglie ISTAT per sezione distribuite sui numeri civici ANNCSU, in celle H3 di risoluzione 10 (`dati/istat/h3r10/`)
 - `dati/lume_antichurn_dati_demo_rimini.xlsx` · modello Excel da compilare (3.000 clienti, area di Rimini)
 - `dati/istat/h3r10/` · famiglie per cella (generate con lo script sotto, una volta l'anno)
 - `strumenti/genera_demo.py` · rigenera i dati demo (`--area italia` predefinita, `--area rimini`); richiede `geonamescache` e `global-land-mask`
+- `strumenti/genera_demo_grezza.py` · trasforma la demo pulita in un'estrazione grezza (da eseguire dopo `genera_demo.py`)
 
 ## Famiglie ISTAT e numeri civici ANNCSU (una volta l'anno)
 Servono, per ogni regione:

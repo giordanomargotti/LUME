@@ -13,8 +13,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/h3-js@4.1.0/dist/h3-js.umd.js"></script>
-<script src="js/lume-ml.js"></script>
+<script src="js/lume-base.js"></script>
 <script src="js/lume-schema.js"></script>
+<script src="js/lume-settori.js"></script>
+<script src="js/lume-etl.js"></script>
+<script src="js/lume-analisi.js"></script>
+<script src="js/lume-insight.js"></script>
+<script src="js/lume-demo.js"></script>
 <link rel="stylesheet" href="css/lume-schema.css">
 <style>
   /* Stile honeycomb: fondo bianco, una famiglia sans, filetti sottili su 12 colonne,
@@ -43,9 +48,7 @@
   .grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); }
   .label { font-family: var(--mono); font-size: var(--t-xs); letter-spacing: 0.04em; color: var(--ink-3); }
   .band-cream { background: var(--cream); }
-  .band-night { background: var(--night); color: var(--on-night); }
-  .band-cream .section, .band-night .section, .band-cream + .section, .band-night + .section { border-top: 0; }
-  .band-night .label { color: var(--on-night-2); }
+  .band-cream .section, .band-cream + .section { border-top: 0; }
   [hidden] { display: none !important; }
 
   /* Testata: in alto il servizio, sotto il menu di quello scelto */
@@ -128,30 +131,12 @@
   .hero-text b { color: var(--ink); font-weight: 600; }
   @media (max-width: 860px) { .hero h1, .hero-text { grid-column: 1 / -1; } }
   .flusso { background: var(--white); border-top: 1px solid var(--ink); border-bottom: 1px solid var(--ink); }
-  .flusso-in { padding-block: clamp(56px, 7vw, 88px); display: grid; gap: clamp(32px, 4vw, 44px); }
   .flusso h2 { font-size: var(--t-xl); font-weight: 500; letter-spacing: -0.03em; line-height: 1.05; }
-  .percorso { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; position: relative; }
-  .percorso::before { content: ''; position: absolute; left: 40px; right: calc(33.333% - 29px); top: 39px; height: 2px;
-    background: repeating-linear-gradient(90deg, var(--accent) 0 8px, transparent 8px 14px); }
-  .tappa { display: grid; gap: 12px; align-content: start; text-decoration: none; color: var(--ink); position: relative; }
-  .tappa svg { width: 80px; height: 80px; }
-  .tappa polygon { fill: var(--white); stroke: var(--accent); stroke-width: 2.5; transition: fill .15s; }
-  .tappa polygon.pieno { fill: var(--accent); }
-  .tappa text { font-family: var(--mono); font-size: 20px; fill: var(--accent); }
-  .tappa polygon.pieno + text { fill: var(--white); }
-  .tappa b { font-size: 1.375rem; font-weight: 600; letter-spacing: -0.01em; }
-  .tappa p { color: var(--ink-2); font-size: var(--t-s); line-height: 1.5; max-width: 30ch; }
-  .tappa:hover polygon:not(.pieno) { fill: #FBEDE4; }
-  .tappa:hover b { color: var(--accent); }
-  @media (max-width: 760px) { .percorso { grid-template-columns: 1fr; gap: 26px; } .percorso::before { display: none; } .tappa { grid-template-columns: 64px minmax(0, 1fr); gap: 2px 16px; } .tappa svg { width: 64px; height: 64px; grid-row: span 2; } .tappa p { max-width: none; } }
-
-  .carica { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 24px clamp(16px, 2vw, 32px); align-items: start; }
-  .drop { grid-column: 1 / span 7; display: grid; gap: 6px; border: 1px dashed var(--cream-line); padding: 28px; cursor: pointer; font-size: var(--t-m); color: var(--ink-2); background: var(--white); }
+  .drop { border: 1px dashed var(--ink-3); cursor: pointer; color: var(--ink-2); }
   .drop:hover, .drop.over { border-color: var(--accent); color: var(--ink); }
   .drop input { display: none; }
   .drop small { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
-  .carica-lato { grid-column: 8 / -1; display: grid; gap: 14px; font-size: var(--t-s); color: var(--ink-2); }
-  @media (max-width: 860px) { .drop, .carica-lato { grid-column: 1 / -1; } }
+  @media (max-width: 860px) { .drop { grid-column: 1 / -1; } }
   .stato { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-2); line-height: 1.7; white-space: pre-line; }
   .stato .err { color: var(--accent); }
 
@@ -160,7 +145,6 @@
   .head .label { grid-column: 1 / span 3; padding-top: 10px; }
   .head h2 { grid-column: 4 / span 9; font-size: var(--t-xl); }
   .head p { grid-column: 4 / span 7; color: var(--ink-2); font-size: var(--t-m); max-width: 60ch; }
-  .band-night .head p { color: var(--on-night-2); }
   @media (max-width: 860px) { .head .label, .head h2, .head p { grid-column: 1 / -1; } .head .label { padding-top: 0; } }
   .sub { font-size: var(--t-l); font-weight: 500; margin: clamp(40px, 5vw, 64px) 0 8px; }
   .sub-p { color: var(--ink-2); font-size: var(--t-s); max-width: 70ch; margin-bottom: 20px; }
@@ -223,15 +207,6 @@
   .num p { color: var(--ink-2); font-size: var(--t-s); }
   .num small { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
   @media (max-width: 760px) { .nums { grid-template-columns: 1fr 1fr; } }
-
-  /* Grafici */
-  .pannelli { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 40px clamp(16px, 2vw, 32px); }
-  .pan { border-top: 1px solid var(--ink); padding-top: 14px; display: grid; gap: 10px; align-content: start; min-width: 0; }
-  .pan h3 { font-size: var(--t-m); font-weight: 600; letter-spacing: -0.01em; }
-  .pan .nota { color: var(--ink-3); font-size: var(--t-xs); font-family: var(--mono); line-height: 1.6; }
-  .c4 { grid-column: span 4; } .c5 { grid-column: span 5; } .c6 { grid-column: span 6; } .c7 { grid-column: span 7; } .c8 { grid-column: span 8; } .c12 { grid-column: 1 / -1; }
-  @media (max-width: 960px) { .c4 { grid-column: span 6; } .c5, .c6, .c7, .c8 { grid-column: 1 / -1; } }
-  @media (max-width: 620px) { .c4 { grid-column: 1 / -1; } }
   .chart { position: relative; height: 260px; }
   .chart.alto { height: 360px; }
   .chart.basso { height: 190px; }
@@ -242,7 +217,6 @@
   th { font-family: var(--mono); font-size: var(--t-xs); font-weight: 400; color: var(--ink-3); text-align: right; padding: 10px 10px 10px 0; border-bottom: 1px solid var(--ink); vertical-align: bottom; line-height: 1.35; }
   td { padding: 10px 10px 10px 0; border-bottom: 1px solid var(--line); text-align: right; }
   th.l, td.l { text-align: left; }
-  table.compatta td { padding-block: 5px; }
   #sco-modelli tbody tr { cursor: pointer; }
   #sco-modelli tbody tr:hover td { background: var(--cream); }
   #sco-modelli tbody tr.sel td { background: #FBEDE4; }
@@ -252,38 +226,6 @@
   td.pt { font-weight: 600; color: var(--accent); }
   td small { display: block; color: var(--ink-3); font-size: var(--t-xs); font-family: var(--mono); }
   .tag { display: inline-block; font-family: var(--mono); font-size: 0.6875rem; padding: 2px 6px; border: 1px solid currentColor; }
-  .f-Alto { color: #C2410C; } .f-Medio { color: #A85A1F; } .f-Basso { color: #6E675D; }
-
-  /* Personas */
-  .pcards { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
-  @media (max-width: 1100px) { .pcards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (max-width: 700px) { .pcards { grid-template-columns: 1fr; } }
-  .pcard { border: 1px solid var(--line); border-top: 4px solid var(--c); background: var(--white); padding: 16px; display: grid; gap: 10px; align-content: start; cursor: pointer; text-align: left; font-family: var(--sans); color: var(--ink); }
-  .pcard:hover { border-color: var(--ink-3); border-top-color: var(--c); }
-  .pcard[aria-pressed="true"] { background: var(--cream); border-color: var(--ink); border-top-color: var(--c); }
-  .pcard h3 { font-size: 1.125rem; font-weight: 600; line-height: 1.15; }
-  #per-metodo-corpo { display: grid; gap: 14px; }
-  #per-metodo-corpo table { width: 100%; border-collapse: collapse; font-size: var(--t-s); font-variant-numeric: tabular-nums; }
-  #per-metodo-corpo th { font-family: var(--mono); font-size: var(--t-xs); font-weight: 400; color: var(--ink-2); text-align: right; padding: 6px 10px; border-bottom: 1px solid var(--ink); vertical-align: bottom; }
-  #per-metodo-corpo th small { display: block; color: var(--ink-3); }
-  #per-metodo-corpo td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: right; }
-  #per-metodo-corpo .l { text-align: left; }
-  #per-metodo-corpo i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; vertical-align: -1px; }
-  #per-metodo-corpo td.su { color: var(--accent); font-weight: 600; }
-  #per-metodo-corpo td.giu { color: #007068; font-weight: 600; }
-  #per-metodo-corpo .tutti { background: var(--cream); }
-  #per-metodo-corpo .z { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
-  .ptesta { display: flex; align-items: center; gap: 12px; }
-  .ptesta .faccia { width: 54px; height: 54px; flex: none; border-radius: 50%; }
-  .pcard .quota { font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3); }
-  .pcard dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; margin: 0; font-size: 0.8125rem; }
-  .pcard dt { color: var(--ink-2); } .pcard dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
-  .pcard p { font-size: 0.8125rem; color: var(--ink-2); line-height: 1.45; }
-  .pcard .az { border-top: 1px solid var(--line); padding-top: 8px; color: var(--ink); }
-  .pcard .az b { font-family: var(--mono); font-size: 0.6875rem; font-weight: 400; color: var(--accent); display: block; margin-bottom: 2px; }
-  .fasce-bar { display: flex; height: 8px; gap: 2px; }
-  .fasce-bar span { display: block; height: 100%; }
-  .fasce-leg { font-family: var(--mono); font-size: 0.6875rem; color: var(--ink-3); }
 
   /* Mappa */
   .mappa-riga { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: clamp(20px, 2.5vw, 36px); align-items: stretch; }
@@ -317,14 +259,15 @@
   .leaflet-container { font-family: var(--sans); }
   .leaflet-popup-content { font-size: 0.8125rem; line-height: 1.5; }
   .leaflet-popup-content b { font-variant-numeric: tabular-nums; }
-
-  .verso { margin-top: clamp(40px, 5vw, 64px); background: var(--cream); padding: 22px 24px; display: flex; flex-wrap: wrap; gap: 16px 32px; align-items: center; justify-content: space-between; }
-  .verso h3 { font-size: var(--t-m); } .verso p { font-size: var(--t-s); color: var(--ink-2); max-width: 72ch; margin-top: 6px; }
   .attesa { color: var(--ink-3); font-size: var(--t-s); padding: 24px 0; }
   .foot { background: var(--night); color: var(--on-night-2); }
   .foot-inner { padding-block: 28px; font-family: var(--mono); font-size: 0.6875rem; line-height: 1.7; max-width: 120ch; color: #8C867D; }
-  .lavoro { position: fixed; inset: 0; background: rgba(255,255,255,.82); z-index: 3000; display: grid; place-items: center; font-family: var(--mono); font-size: var(--t-s); color: var(--ink); }
+  /* avanzamento: in basso, mentre i risultati compaiono */
+  .lavoro { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 3000; display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); background: var(--night); color: var(--white); padding: 13px 20px 13px 16px; font-size: var(--t-s); line-height: 1.35; box-shadow: 0 6px 24px rgba(0,0,0,.22); }
+  .lavoro::before { content: ''; flex: none; width: 20px; height: 22px; background: var(--gold); clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%); animation: gira 1.6s linear infinite; will-change: transform; }
+  @keyframes gira { to { transform: rotate(360deg); } }
 </style>
+<link rel="stylesheet" href="css/antichurn.css">
 </head>
 <body>
 
@@ -344,7 +287,7 @@
     <div class="profilo"><span class="utente" id="utente"></span><button class="esci" id="esci" type="button">esci</button></div>
   </div>
   <div class="sottomenu">
-    <nav class="wrap" data-menu="antichurn" aria-label="Lume AntiChurn"><a href="#variabili">Data discovery</a><a href="#personas">Personas</a><a href="#scoring">Scoring</a></nav>
+    <nav class="wrap" data-menu="antichurn" aria-label="Lume AntiChurn"><a href="#etl">ETL</a><a href="#clustering">Clustering</a><a href="#score">Score anti churn</a><a href="#insight">Marketing insight</a></nav>
     <nav class="wrap" data-menu="index" aria-label="Lume Index" hidden><a href="#ipc">IPC<small>senza dati dei clienti</small></a><a href="#ipc2">IPC²<small>con i tuoi clienti</small></a><a href="#ism">ISM<small>affitti brevi e B&amp;B</small></a></nav>
   </div>
 </header>
@@ -395,159 +338,72 @@
     </div>
   </section>
 
-  <section class="flusso">
-    <div class="wrap flusso-in">
-      <h2>Flusso dell'analisi</h2>
-      <nav class="percorso" aria-label="Flusso dell'analisi">
-        <a class="tappa" href="#variabili">
-          <svg viewBox="0 0 80 80" aria-hidden="true"><polygon points="40,4 71,22 71,58 40,76 9,58 9,22"/><text x="40" y="47" text-anchor="middle">01</text></svg>
-          <b>Data discovery</b><p>Quali caratteristiche dei clienti sono legate al churn e come si posizionano i prezzi rispetto al mercato.</p>
-        </a>
-        <a class="tappa" href="#personas">
-          <svg viewBox="0 0 80 80" aria-hidden="true"><polygon points="40,4 71,22 71,58 40,76 9,58 9,22"/><text x="40" y="47" text-anchor="middle">02</text></svg>
-          <b>Personas</b><p>Cinque gruppi di clienti, costruiti con regole di segmentazione o con un algoritmo di clustering.</p>
-        </a>
-        <a class="tappa" href="#scoring">
-          <svg viewBox="0 0 80 80" aria-hidden="true"><polygon points="40,4 71,22 71,58 40,76 9,58 9,22" class="pieno"/><text x="40" y="47" text-anchor="middle">03</text></svg>
-          <b>Scoring</b><p>Tre modelli di machine learning a confronto. Il più accurato assegna uno score a ogni cliente attivo.</p>
-        </a>
-      </nav>
-    </div>
-  </section>
+  <section class="flusso" id="analisi">
+    <div class="wrap passi">
+      <div class="passi-testa"><h2>Flusso dell'analisi</h2><label class="campo">Settore<select id="settore"></select></label></div>
 
-  <div id="posto-antichurn">
-  <section class="band-cream" id="dati">
-    <div class="section wrap">
-      <div class="grid head">
-        <p class="label">00 · Dati</p>
-        <h2>Caricamento dei dati</h2>
-        <p>Un file Excel con cinque fogli: clienti, punti vendita, concorrenti, prodotti e prezzi di mercato. L'elaborazione avviene nel browser: il file non viene caricato su alcun server.</p>
-      </div>
-      <div class="carica">
-        <label class="drop" id="drop">
-          <input type="file" id="file" accept=".xlsx,.xls">
-          <span><b>Trascina qui il file Excel</b> o fai clic per selezionarlo</span>
-          <small>fogli: Clienti · Punti_vendita · Concorrenti · Prodotti · Prezzi_mercato</small>
-        </label>
-        <div class="carica-lato">
-          <div class="azioni">
-            <button class="btn" id="demo" type="button">Prova con i dati demo</button>
-            <a class="link" href="dati/lume_antichurn_dati_demo_rimini.xlsx" download>Scarica il modello Excel</a>
-            <a class="link" href="dati/lume_antichurn_dati_demo.xlsx" download>Dati demo in Excel (50.000 clienti, 6 MB)</a>
+      <details class="passo attivo" id="etl" data-testo="Dati da caricare" open>
+        <summary><span class="hex"><svg viewBox="0 0 80 80" aria-hidden="true"><polygon points="40,4 71,22 71,58 40,76 9,58 9,22"/><text x="40" y="47" text-anchor="middle">01</text></svg></span><span class="nome">ETL</span><span class="esito" id="etl-esito">Dati da caricare</span></summary>
+        <div class="corpo">
+          <div id="posto-antichurn">
+            <div id="dati">
+              <div class="dati-riga" id="dati-riga">
+                <label class="drop" id="drop"><input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv,.txt,.tsv" multiple><b>Carica i file Excel o CSV</b><span>anche più di uno</span></label>
+                <div class="dati-lato"><button class="btn" id="demo" type="button">Prova con i dati demo</button><div class="azioni"><a class="link" href="dati/lume_antichurn_dati_demo_rimini.xlsx" download>Modello Excel</a><a class="link" href="dati/lume_antichurn_dati_demo.xlsx" download>Demo in Excel</a></div></div>
+              </div>
+              <div class="pezzi" id="dati-file" hidden></div>
+              <p class="dati-nota">I dati si elaborano nel browser: i file non vengono inviati a nessun server.</p>
+              <p class="stato" id="stato" role="status"></p>
+            </div>
           </div>
-          <p>Non hai ancora clienti? Usa <a class="link" href="#ipc">IPC</a> per un punto vendita o <a class="link" href="#ism">ISM</a> per un B&amp;B</p>
-          <p>Campi obbligatori per ogni cliente: codice, data di attivazione, data di cessazione (vuota se attivo), prodotto, ricavo mensile, comune e posizione. I campi facoltativi, come ticket all'assistenza, cambi di prodotto, solleciti, variazione dei consumi e voto NPS, aumentano l'accuratezza del modello.</p>
-          <p class="stato" id="stato"></p>
+          <div id="etl-chiedi" hidden></div>
+          <div class="blocchi" id="etl-corpo" hidden>
+            <div class="nums" id="etl-nums"></div>
+            <div><details class="apri mini" id="p-dati"><summary>Dati e definizioni<span class="info"></span></summary><div class="dentro"></div></details><details class="apri mini" id="p-pulizia"><summary>Pulizia<span class="info"></span></summary><div class="dentro"></div></details><details class="apri mini" id="p-variabili"><summary>Analisi delle variabili<span class="info"></span></summary><div class="dentro"></div></details><details class="apri mini" id="p-prezzi"><summary>Prezzi e mercato<span class="info"></span></summary><div class="dentro"></div></details></div>
+            <div class="azioni"><button class="btn" id="scarica-etl" type="button">Report ETL (Excel)</button></div>
+          </div>
         </div>
-      </div>
-    </div>
-  </section>
-  </div>
-
-  <!-- 01 VARIABILI -->
-  <section class="section wrap" id="variabili">
-    <div class="grid head">
-      <p class="label">01 · Data discovery</p>
-      <h2>Analisi delle caratteristiche legate al churn</h2>
-      <p>Per ogni variabile: completezza nel file, capacità di distinguere i clienti persi da quelli attivi e tasso di churn per gruppo. In chiusura, il confronto dei prezzi con i concorrenti.</p>
-    </div>
-    <div id="var-vuoto" class="attesa">Disponibile dopo il caricamento dei dati.</div>
-    <div id="var-corpo" hidden>
-      <div class="nums" id="var-nums"></div>
-      <details class="apri" style="margin-top:48px">
-      <summary>Potere predittivo e completezza dei campi</summary>
-      <div class="pannelli">
-        <div class="pan c7">
-          <h3>Potere predittivo di ogni variabile</h3>
-          <div class="chart alto"><canvas id="g-potere"></canvas></div>
-          <p class="nota">Indice di Gini calcolato sulla singola variabile: 0 = nessuna relazione con il churn, 100 = separazione completa tra clienti persi e attivi.</p>
-        </div>
-        <div class="pan c5">
-          <h3>Completezza dei campi</h3>
-          <div class="tab" id="var-campi"></div>
-        </div>
-      </div>
       </details>
-      <details class="apri">
-      <summary>Tasso di churn per gruppo</summary>
-      <p class="sub-p">Quota di clienti cessati negli ultimi 12 mesi in ogni gruppo. In terracotta i gruppi sopra la media del parco clienti.</p>
-      <div class="pannelli" id="var-multi"></div>
-      </details>
-      <details class="apri">
-      <summary>Prezzi e mercato</summary>
-      <p class="sub-p">Scarto del prezzo unitario di ogni marchio dalla media dei concorrenti, per linea di prodotto. Valori negativi indicano un prezzo inferiore alla media.</p>
-      <div class="pannelli">
-        <div class="pan c8"><h3>Scarto dalla media di mercato</h3><div class="chart"><canvas id="g-prezzi"></canvas></div></div>
-        <div class="pan c4"><h3>Churn per livello di prezzo pagato</h3><div class="chart"><canvas id="g-gap"></canvas></div></div>
-      </div>
-      </details>
-    </div>
-  </section>
 
-  <!-- 02 PERSONAS -->
-  <section class="band-cream" id="personas">
-    <div class="section wrap">
-      <div class="grid head">
-        <p class="label">02 · Customer segmentation</p>
-        <h2>Customer personas</h2>
-        <p>Due metodi applicati allo stesso parco clienti. Le regole di segmentazione producono gruppi stabili e facili da spiegare. Il clustering (k-means) individua i gruppi senza ipotesi di partenza. Per ogni gruppo: dimensione, churn, valore e azione consigliata.</p>
-      </div>
-      <div id="per-vuoto" class="attesa">Disponibile dopo il caricamento dei dati.</div>
-      <div id="per-corpo" hidden>
-        <div class="azioni" style="margin-bottom:24px">
-          <div class="seg" id="per-modo"><button type="button" aria-pressed="true" data-v="regole">Regole di segmentazione</button><button type="button" aria-pressed="false" data-v="cluster">Clustering k-means</button></div>
-          <span class="label" id="per-nota"></span>
+      <details class="passo" id="clustering" data-testo="Gruppi di clienti simili">
+        <summary><span class="hex"><svg viewBox="0 0 80 80" aria-hidden="true"><polygon points="40,4 71,22 71,58 40,76 9,58 9,22"/><text x="40" y="47" text-anchor="middle">02</text></svg></span><span class="nome">Clustering</span><span class="esito" id="clustering-esito">Gruppi di clienti simili</span></summary>
+        <div class="corpo">
+          <p class="attesa" id="clustering-vuoto">Disponibile dopo il caricamento dei dati.</p>
+          <div class="blocchi" id="clustering-corpo" hidden>
+            <div class="comandi"><div class="seg" id="g-algoritmo" role="group" aria-label="Algoritmo"></div><div class="seg" id="g-k" role="group" aria-label="Numero di gruppi"></div></div>
+            <div class="gcards" id="g-cards"></div>
+            <div><details class="apri mini" id="p-profili"><summary>Profili<span class="info"></span></summary><div class="dentro"></div></details><details class="apri mini" id="p-regole"><summary>Regole per il CRM<span class="info"></span></summary><div class="dentro"></div></details><details class="apri mini" id="p-qualita"><summary>Qualità dei gruppi<span class="info"></span></summary><div class="dentro"></div></details></div>
+          </div>
         </div>
-        <div class="pcards" id="per-cards"></div>
-        <div class="pannelli" style="margin-top:40px">
-          <div class="pan c6"><h3 id="radar-tit">Profilo</h3><div class="chart alto"><canvas id="g-radar"></canvas></div>
-            <p class="nota">Scala 0-100. Anzianità, valore, ticket e rischio: posizione media del gruppo rispetto a tutti i clienti (50 = media). Gli altri assi: quota di clienti del gruppo con quella caratteristica.</p></div>
-          <div class="pan c6"><h3>Distribuzione per fascia di rischio</h3><div class="tab" id="per-matrice"></div>
-            <p class="nota">Quota di clienti attivi di ogni gruppo nelle fasce di rischio bassa, media e alta.</p></div>
-        </div>
-        <details class="apri" id="per-metodo" style="margin-top:40px">
-          <summary>Come sono costruiti i gruppi</summary>
-          <div id="per-metodo-corpo"></div>
-        </details>
-      </div>
-    </div>
-  </section>
+      </details>
 
-  <!-- 03 SCORING -->
-  <section class="section wrap" id="scoring">
-    <div class="grid head">
-      <p class="label">03 · Scoring of churn risk</p>
-      <h2>Probabilità di churn per cliente</h2>
-      <p>Regressione logistica, random forest e gradient boosting, addestrati sul 70% dei clienti e valutati sul 30% escluso dall'addestramento. Il modello con l'AUC più alta assegna a ogni cliente attivo la probabilità di churn nei 12 mesi successivi.</p>
-    </div>
-    <div id="sco-vuoto" class="attesa">Disponibile dopo il caricamento dei dati.</div>
-    <div id="sco-corpo" hidden>
-      <div class="nums" id="sco-nums"></div>
-      <p class="sub">Fasce di rischio</p>
-      <p class="sub-p" id="fasce-regola"></p>
-      <div class="omini" id="fasce-omini"></div>
-      <div class="fasce-blocchi" id="fasce-blocchi"></div>
-      <p class="sub">Confronto dei modelli</p>
-      <div class="pannelli">
-        <div class="pan c5"><h3 id="ver-tit">Risultati sul campione di verifica (30%)</h3><div class="tab" id="sco-modelli"></div>
-          <p class="nota">Seleziona un modello per vederne curva ROC e lift. AUC: 0,5 = previsione casuale, 1 = previsione perfetta. Lift: rapporto tra il tasso di churn del 10% di clienti con score più alto e il tasso medio.</p></div>
-        <div class="pan c7"><h3 id="roc-tit">Curva ROC</h3><div class="chart"><canvas id="g-roc"></canvas></div></div>
-        <div class="pan c6"><h3 id="lift-tit">Lift per decile</h3><div class="chart"><canvas id="g-lift"></canvas></div>
-          <p class="nota">Decile 1 = 10% dei clienti con score più alto. Linea tratteggiata = tasso medio di churn.</p></div>
-        <div class="pan c6"><h3 id="imp-tit">Variabili più rilevanti</h3><div class="chart"><canvas id="g-imp"></canvas></div></div>
-      </div>
-      <p class="sub">Score per cliente</p>
-      <p class="sub-p">File Excel con tutti i clienti attivi ordinati per score: probabilità di churn, fascia di rischio, persona, gruppo di clustering, segnali principali, prodotto, comune e ricavo mensile. Un secondo foglio spiega ogni colonna.</p>
-      <div class="azioni"><button class="btn" id="scarica" type="button">Scarica lo score per cliente (Excel)</button></div>
-      <div id="sco-elenco" hidden>  <!-- elenco di priorita': nascosto per ora -->
-      <p class="sub">Elenco di priorità</p>
-      <p class="sub-p" id="sco-fasce"></p>
-      <div class="tab" id="sco-top"></div>
-      </div>
-      <div class="verso">
-        <div><h3>Dallo score al territorio</h3><p>Lo score entra nell'IPC² di Lume Index: la mappa ordina le zone in cui ci sono clienti da conquistare, da recuperare e da trattenere.</p></div>
-        <a class="btn" href="#ipc2">Apri la mappa IPC²</a>
-      </div>
+      <details class="passo" id="score" data-testo="Probabilità di churn per cliente">
+        <summary><span class="hex"><svg viewBox="0 0 80 80" aria-hidden="true"><polygon points="40,4 71,22 71,58 40,76 9,58 9,22"/><text x="40" y="47" text-anchor="middle">03</text></svg></span><span class="nome">Score anti churn</span><span class="esito" id="score-esito">Probabilità di churn per cliente</span></summary>
+        <div class="corpo">
+          <p class="attesa" id="score-vuoto">Disponibile dopo il caricamento dei dati.</p>
+          <div class="blocchi" id="score-corpo" hidden>
+            <div class="nums" id="sco-nums"></div>
+            <div class="rischio"><div class="omini" id="sco-omini" role="img" aria-label="Clienti attivi ogni 100: 5 ad alto rischio, 25 a medio rischio, 70 a basso rischio"></div><div id="sco-fasce"></div></div>
+            <div><details class="apri mini" id="p-modelli"><summary>Modelli a confronto<span class="info"></span></summary><div class="dentro"></div></details><details class="apri mini" id="p-calibra"><summary>Probabilità e churn osservato<span class="info"></span></summary><div class="dentro"></div></details><details class="apri mini" id="p-modello"><summary>Variabili del modello<span class="info"></span></summary><div class="dentro"></div></details></div>
+            <div class="azioni"><button class="btn" id="scarica" type="button">Score per cliente (Excel)</button><a class="btn sec" href="#ipc2">Mappa IPC²</a></div>
+          </div>
+        </div>
+      </details>
+
+      <details class="passo" id="insight" data-testo="Azioni per la retention">
+        <summary><span class="hex"><svg viewBox="0 0 80 80" aria-hidden="true"><polygon points="40,4 71,22 71,58 40,76 9,58 9,22"/><text x="40" y="47" text-anchor="middle">04</text></svg></span><span class="nome">Marketing insight</span><span class="esito" id="insight-esito">Azioni per la retention</span></summary>
+        <div class="corpo">
+          <p class="attesa" id="insight-vuoto">Disponibile dopo il caricamento dei dati.</p>
+          <div class="blocchi" id="insight-corpo" hidden>
+            <div class="matrice" id="ins-matrice"></div>
+            <div id="ins-lista"></div>
+            <div><details class="apri mini" id="p-test"><summary>Primo test: contatto sì o no<span class="info"></span></summary><div class="dentro"><div id="ins-test"></div></div></details><details class="apri mini" id="p-ipotesi"><summary>Costi e ipotesi<span class="info"></span></summary><div class="dentro"><div class="eco" id="ins-eco"></div></div></details></div>
+            <div class="azioni"><button class="btn" id="scarica-lista" type="button">Lista contatti (Excel)</button></div>
+            <p class="dopo">Per le telefonate va verificato il Registro pubblico delle opposizioni. Le regole su dati e contatti vanno confermate con il responsabile privacy.</p>
+          </div>
+        </div>
+      </details>
+
     </div>
   </section>
 </main>
@@ -581,7 +437,9 @@
     <div class="grid"><h1>IPC² <em class="sott">IPC potenziato con la base clienti</em></h1></div>
     <p class="hero-text"><span>Usa i dati dei tuoi clienti attivi, persi e potenziali: ogni zona riceve uno score da 0 a 100.</span> <span>Più è alto, prima conviene intervenire.</span></p>
   </section>
-  <div id="posto-ipc2"></div>
+  <section class="band-cream">
+    <div class="section wrap"><div class="grid head"><h2>Caricamento dei dati</h2></div><div id="posto-ipc2"></div></div>
+  </section>
   <section class="section wrap" id="mappa-sez">
     <div class="grid head">
       <h2>Zone su cui intervenire prima</h2>
@@ -653,7 +511,7 @@
   Famiglie: abitanti del censimento 2021, Commissione europea (JRC) ed Eurostat, componenti per famiglia ISTAT (CC BY 4.0) · Griglia esagonale H3 (Apache 2.0) · Mappa: Esri, HERE, Garmin, © OpenStreetMap.
 </div></footer>
 
-<div class="lavoro" id="lavoro" hidden>Analisi in corso…</div>
+<div class="lavoro" id="lavoro" role="status" hidden>Analisi in corso…</div>
 
 <script>
 // ───────────────────────── accesso (stesso login di Lume)
@@ -668,14 +526,11 @@ document.getElementById('esci').onclick = async () => { await sb.auth.signOut();
 
 // ───────────────────────── utilità
 const $ = s => document.querySelector(s)
-const ML = window.LumeML
+const BASE = window.LumeBase
 const fmt = (v, d = 0) => v == null || isNaN(v) ? '—' : Number(v).toLocaleString('it-IT', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' })
 const pct = (v, d = 1) => v == null || isNaN(v) ? '—' : fmt(v * 100, d) + '%'
-const eur = v => v == null || isNaN(v) ? '—' : '€ ' + fmt(v, 0)
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
-const CAT = ['#C2410C', '#008F87', '#9A7A0A', '#6A55C8', '#C2367A']      // palette validata, ordine fisso
 const TEAL = ['#CDEFEE', '#A3DCDA', '#73C3C0', '#45A6A3', '#227F7B', '#125D5A']
-const FASCE = { Basso: '#D9D1C4', Medio: '#E59866', Alto: '#C2410C' }   // stessa scala degli omini in apertura
 Chart.defaults.font.family = '"Archivo", "Helvetica Neue", Arial, sans-serif'
 Chart.defaults.font.size = 12
 Chart.defaults.color = '#57524B'
@@ -689,10 +544,10 @@ const S = {}   // stato dell'analisi
 // ───────────────────────── servizi e viste: Lume AntiChurn e Lume Index (IPC, IPC², ISM)
 const VISTE = { antichurn: 'Lume AntiChurn', index: 'Lume Index', ipc: 'Lume Index · IPC', ipc2: 'Lume Index · IPC²', ism: 'Lume Index · ISM' }
 const PAGINE = { ipc: ['apertura.html', 'IPC: dove aprire un punto vendita'], ism: ['bnb.html', 'ISM: affitti brevi e B&B'] }
-const SEZIONI = ['variabili', 'personas', 'scoring']
+const SEZIONI = ['etl', 'clustering', 'score', 'insight'], PRIMA = { variabili: 'etl', personas: 'clustering', scoring: 'score' }   // i vecchi indirizzi portano ai passaggi nuovi
 let vista = null
 function apri() {
-  const h = location.hash.slice(1), sez = SEZIONI.includes(h) ? h : null, nuova = sez ? 'antichurn' : VISTE[h] ? h : 'antichurn'
+  const h = PRIMA[location.hash.slice(1)] || location.hash.slice(1), sez = SEZIONI.includes(h) ? h : null, nuova = sez ? 'antichurn' : VISTE[h] ? h : 'antichurn'
   if (nuova !== vista) {
     vista = nuova
     for (const v in VISTE) $('#vista-' + v).hidden = v !== vista
@@ -707,16 +562,18 @@ function apri() {
     document.body.classList.toggle('fissa', !!PAGINE[vista]); document.title = VISTE[vista]
     if (!sez) window.scrollTo({ top: 0, behavior: 'instant' })
     if (vista === 'antichurn') document.querySelectorAll('#vista-antichurn canvas').forEach(c => Chart.getChart(c)?.resize())
-    if (vista === 'ipc2') mostraMappa()
+    mostraDemo(); if (vista === 'ipc2') mostraMappa()
   } else if (!sez) window.scrollTo({ top: 0 })
-  if (sez) $('#' + sez).scrollIntoView()
+  if (sez) { apriPasso(sez); cima(sez) }
   segnaSezione()
 }
-// nel menu di AntiChurn si accende la sezione che si sta leggendo
+// nel menu di AntiChurn si accende il passaggio aperto, quando si vede
+let segnata = null
 function segnaSezione() {
   if (vista !== 'antichurn') return
-  let ora = null; for (const id of SEZIONI) if ($('#' + id).getBoundingClientRect().top <= $('#testata').offsetHeight + 80) ora = id
+  const p = document.querySelector('.passo[open]'), r = p?.getBoundingClientRect(), ora = r && r.top < innerHeight * .6 && r.bottom > $('#testata').offsetHeight + 40 ? p.id : null
   document.querySelectorAll('[data-menu="antichurn"] a').forEach(a => a.getAttribute('href') === '#' + ora ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))
+  if (ora !== segnata) { segnata = ora; const n = $('[data-menu="antichurn"]'), a = n.querySelector('[aria-current]'); if (a && n.scrollWidth > n.clientWidth) n.scrollTo({ left: a.offsetLeft - n.offsetLeft - 60, behavior: 'smooth' }) }      // su telefono il menu scorre fino alla voce accesa
 }
 window.addEventListener('scroll', () => requestAnimationFrame(segnaSezione), { passive: true })
 window.addEventListener('hashchange', apri)
@@ -758,559 +615,10 @@ disegnaApertura()
 // i grafici dentro i pannelli chiusi si ridimensionano all'apertura
 document.querySelectorAll('details.apri').forEach(d => d.addEventListener('toggle', () => { if (d.open) d.querySelectorAll('canvas').forEach(c => Chart.getChart(c)?.resize()) }))
 
-// ───────────────────────── caricamento
-const NOMI_FOGLI = { clienti: 'Clienti', puntivendita: 'Punti_vendita', concorrenti: 'Concorrenti', prodotti: 'Prodotti', prezzimercato: 'Prezzi_mercato' }
-const norm = s => String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]/g, '')
-function leggiExcel(buf) {
-  const wb = XLSX.read(buf, { type: 'array', cellDates: true, dense: true })
-  const fogli = {}
-  for (const n of wb.SheetNames) {
-    const k = NOMI_FOGLI[norm(n)]; if (!k) continue
-    fogli[k] = XLSX.utils.sheet_to_json(wb.Sheets[n], { defval: null }).map(r => {
-      const o = {}; for (const c in r) o[String(c).trim().toLowerCase().replace(/\s+/g, '_')] = r[c]; return o
-    })
-  }
-  return fogli
-}
-function controlla(f) {
-  const err = []
-  if (!f.Clienti || !f.Clienti.length) return ['Manca il foglio Clienti (o è vuoto).']
-  const c = Object.keys(f.Clienti[0])
-  for (const k of ['id_cliente', 'data_attivazione', 'data_cessazione', 'prodotto', 'ricavo_mensile', 'comune'])
-    if (!c.includes(k)) err.push(`Clienti: manca la colonna ${k}`)
-  if (!(c.includes('lat') && c.includes('lon')) && !c.includes('indirizzo')) err.push('Clienti: serve la posizione (lat e lon, oppure indirizzo)')
-  return err
-}
+// ───────────────────────── messaggi. Caricamento e analisi di AntiChurn stanno in js/antichurn.js
 function stato(t, errore) { $('#stato').innerHTML = errore ? `<span class="err">${esc(t)}</span>` : esc(t) }
-
 const fase = async t => { $('#lavoro').textContent = t; await new Promise(r => setTimeout(r, 40)) }
-async function avvia(dati, nome, famDemo = null) {
-  S.famDemo = famDemo
-  $('#lavoro').hidden = false
-  let f
-  if (dati instanceof ArrayBuffer) {
-    await fase(`Lettura del file Excel (${fmt(dati.byteLength / 1048576, 1)} MB)…`)
-    try { f = leggiExcel(dati) } catch (e) { $('#lavoro').hidden = true; stato('File non leggibile: ' + e.message, true); return }
-  } else f = dati
-  const err = controlla(f)
-  if (err.length) { $('#lavoro').hidden = true; stato(err.join('\n'), true); return }
-  try {
-    await analizza(f)
-    const avvisi = []
-    if (!f.Concorrenti) avvisi.push('foglio Concorrenti assente: distanze dai concorrenti non calcolate')
-    if (!f.Prezzi_mercato || !f.Prodotti) avvisi.push('fogli Prodotti o Prezzi_mercato assenti: confronto prezzi non calcolato')
-    const senzaPos = S.d.righe.filter(o => o.lat == null).length
-    if (senzaPos) avvisi.push(`${fmt(senzaPos)} clienti senza coordinate (la geocodifica degli indirizzi sarà disponibile in una versione successiva)`)
-    if (S.R.campione) avvisi.push(`modelli addestrati su un campione di ${fmt(S.R.campione.tr)} clienti e valutati su ${fmt(S.R.campione.te)}; lo score è calcolato su tutti`)
-    stato(`${nome}: ${fmt(f.Clienti.length)} righe lette, ${fmt(S.d.righe.length)} clienti nel perimetro.` + (avvisi.length ? '\n' + avvisi.join('\n') : ''))
-    await fase('Calcolo della mappa a esagoni…')
-    scegliRisoluzione()
-    await caricaIstat()
-    S.daDisegnare = true; if (mappa) mappa._fatto = false
-    if (vista === 'ipc2') { disegnaMappa(); $('#mappa-sez').scrollIntoView() } else $('#variabili').scrollIntoView()
-  } catch (e) { console.error(e); stato('Errore nell\'analisi: ' + e.message, true) }
-  $('#lavoro').hidden = true
-}
-$('#file').onchange = async e => { const fl = e.target.files[0]; if (fl) avvia(await fl.arrayBuffer(), fl.name) }
-const drop = $('#drop')
-drop.ondragover = e => { e.preventDefault(); drop.classList.add('over') }
-drop.ondragleave = () => drop.classList.remove('over')
-drop.ondrop = async e => { e.preventDefault(); drop.classList.remove('over'); const fl = e.dataTransfer.files[0]; if (fl) avvia(await fl.arrayBuffer(), fl.name) }
-$('#demo').onclick = async () => {     // stessi dati del file Excel demo, in JSON compatto: si carica in pochi secondi
-  stato('Caricamento dei dati demo…')
-  $('#lavoro').hidden = false; await fase('Download dei dati demo…')
-  const r = await fetch('dati/demo/lume_demo.json')
-  if (!r.ok) { $('#lavoro').hidden = true; stato('File demo non trovato sul server.', true); return }
-  const js = await r.json(), fogli = {}
-  for (const k in js) fogli[k] = js[k].r.map(v => Object.fromEntries(js[k].c.map((c, j) => [c, v[j]])))
-  const rf = await fetch('dati/demo/famiglie_h3r10.json')      // famiglie simulate, usate solo con i dati demo
-  avvia(fogli, 'Dati demo', rf.ok ? await rf.json() : null)
-}
-
-// ───────────────────────── analisi completa
-async function analizza(f) {
-  S.f = f
-  await fase(`Preparazione di ${fmt(f.Clienti.length)} clienti…`)
-  S.d = ML.prepara(f)
-  if (S.d.y.reduce((a, b) => a + b, 0) < 20) throw new Error('servono almeno 20 clienti cessati negli ultimi 12 mesi')
-  await fase('Addestramento e confronto dei tre modelli…')
-  S.R = ML.addestraTutti(S.d)
-  await fase('Score, fasce di rischio e personas…')
-  S.logit = S.R.modelli.find(m => m.id === 'logistica').modello
-  const m = S.R.migliore.modello
-  S.d.righe.forEach((o, i) => { o.p = m.prob(S.d.X[i]); o.score = ML.calibra(o.p, S.R.prior) })
-  // fasce di rischio a regola fissa, in multipli del tasso medio di churn (lo score e' calibrato su quel tasso)
-  S.base = S.d.y.reduce((a, b) => a + b, 0) / S.d.righe.length
-  S.sogliaMedia = S.base; S.sogliaAlta = 2 * S.base
-  S.d.righe.forEach(o => o.fascia = o.score >= S.sogliaAlta ? 'Alto' : o.score >= S.sogliaMedia ? 'Medio' : 'Basso')
-  // posizione percentile (0-1, pari merito al punto medio) per i radar
-  S.d.righe.forEach(o => { o.ticket = ML.num(o.n_ticket_12m) })
-  for (const k of ['anzianita_anni', 'ricavo', 'score', 'ticket']) {
-    const ord = S.d.righe.map(o => o[k]).filter(v => v != null).sort((a, b) => a - b)
-    S.d.righe.forEach(o => { o['r_' + k] = o[k] == null ? null : (bisect(ord, o[k]) + bisect(ord, o[k], true)) / 2 / ord.length })
-  }
-  S.base = S.d.y.reduce((a, b) => a + b, 0) / S.d.righe.length    // serve gia' alle personas
-  personasRegole(); personasCluster()
-  $('#ipc2-ris').hidden = false
-  for (const s of ['var', 'per', 'sco', 'map']) { $(`#${s}-vuoto`).hidden = true; $(`#${s}-corpo`).hidden = false }
-  await fase('Grafici…')
-  disegnaVariabili(); disegnaPersonas(); disegnaScoring()
-}
-function bisect(a, v, dopo) { let lo = 0, hi = a.length; while (lo < hi) { const m = (lo + hi) >> 1; if (dopo ? a[m] <= v : a[m] < v) lo = m + 1; else hi = m } return lo }
-
-// ───────────────────────── 01 variabili
-function conta(v, [a, b]) {     // classi per i conteggi: nessuno, a+1..b, oltre b
-  const x = ML.num(v); if (x == null) return null
-  if (x <= a) return 'nessuno'
-  if (x <= b) return b === a + 1 ? String(b) : `${a + 1}-${b}`
-  return `${b + 1} o più`
-}
-function disegnaVariabili() {
-  const R = S.d.righe, n = R.length, nc = S.d.y.reduce((a, b) => a + b, 0), att = R.filter(o => !o.churn)
-  S.base = nc / n
-  $('#var-nums').innerHTML = [
-    [fmt(n), 'Clienti nel perimetro', `attivi e cessati negli ultimi 12 mesi`],
-    [fmt(nc), 'Cessati negli ultimi 12 mesi', `dal ${S.d.inizio.toLocaleDateString('it-IT')}`],
-    [pct(S.base), 'Tasso di churn annuo', 'cessati / clienti nel perimetro', true],
-    [eur(att.reduce((s, o) => s + (o.ricavo || 0), 0)), 'Ricavo mensile dei clienti attivi', `dati al ${S.d.rif.toLocaleDateString('it-IT')}`],
-  ].map(([b, p, s, a]) => `<div class="num"><b class="${a ? 'acc' : ''}">${b}</b><p>${p}</p><small>${s}</small></div>`).join('')
-
-  // potere predittivo univariato (Gini = |2·AUC - 1|) delle variabili non derivate
-  const pot = []
-  S.d.cols.forEach((c, j) => {
-    if (c.k.endsWith('_mancante')) return
-    const a = ML.aucUnivariata(S.d.X.map(x => x[j]), S.d.y)
-    if (!isNaN(a)) pot.push({ l: c.l, g: Math.abs(2 * a - 1) * 100 })
-  })
-  pot.sort((a, b) => b.g - a.g)
-  const top = pot.slice(0, 22)
-  document.getElementById('g-potere').parentNode.style.height = Math.max(360, top.length * 30 + 50) + 'px'
-  grafico('g-potere', { type: 'bar', data: { labels: top.map(p => p.l), datasets: [{ data: top.map(p => p.g), backgroundColor: '#C2410C', borderRadius: 4, maxBarThickness: 16 }] },
-    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => 'Gini ' + fmt(c.raw, 1) } } },
-      scales: { x: { beginAtZero: true, grid: { color: '#EEEBE5' } }, y: { grid: { display: false }, ticks: { autoSkip: false } } } } })
-
-  // campi trovati
-  const C = S.f.Clienti, campi = [
-    ['id_cliente', 'obbligatorio'], ['data_attivazione', 'obbligatorio'], ['data_cessazione', 'obbligatorio'], ['prodotto', 'obbligatorio'],
-    ['ricavo_mensile', 'obbligatorio'], ['comune', 'obbligatorio'], ['lat', 'posizione'], ['lon', 'posizione'], ['indirizzo', 'posizione'],
-    ['tipo_cliente', 'facoltativo'], ['fascia_eta', 'facoltativo'], ['canale_acquisizione', 'facoltativo'], ['sconto_pct', 'facoltativo'],
-    ['data_scadenza_offerta', 'facoltativo'], ['metodo_pagamento', 'facoltativo'], ['fattura_digitale', 'facoltativo'], ['n_prodotti', 'facoltativo'],
-    ['n_reclami_12m', 'facoltativo'], ['n_ticket_12m', 'facoltativo'], ['n_cambi_prodotto', 'facoltativo'], ['n_fatture_rettificate_12m', 'facoltativo'],
-    ['insoluti_eur', 'facoltativo'], ['n_solleciti_12m', 'facoltativo'], ['var_consumo_pct', 'facoltativo'], ['area_clienti_web', 'facoltativo'],
-    ['consenso_marketing', 'facoltativo'], ['voto_nps', 'facoltativo'], ['margine_mensile', 'facoltativo']]
-  const pieno = k => C.filter(r => r[k] != null && r[k] !== '').length / C.length
-  $('#var-campi').innerHTML = `<table class="compatta"><thead><tr><th class="l">Campo</th><th class="l">Tipo</th><th>Compilato</th></tr></thead><tbody>${
-    campi.map(([k, t]) => `<tr><td class="l">${k}</td><td class="l"><span class="label">${t}</span></td><td>${!(k in C[0]) ? '<span class="label">assente</span>' : k === 'data_cessazione' ? pct(pieno(k), 0) + '<small>= quota di cessati</small>' : pct(pieno(k), 0)}</td></tr>`).join('')}</tbody></table>`
-
-  // tasso di churn per gruppo (small multiples)
-  const gruppi = [
-    ['Tipo cliente', o => o.tipo_cliente], ['Fascia d\'età', o => o.fascia_eta], ['Canale di acquisizione', o => o.canale_acquisizione],
-    ['Metodo di pagamento', o => o.metodo_pagamento], ['Prodotto', o => o.prodotto], ['Fattura digitale', o => o.fattura_digitale],
-    ['Anzianità', o => o.anzianita_anni == null ? null : o.anzianita_anni < 1 ? 'meno di 1 anno' : o.anzianita_anni < 2 ? '1-2 anni' : o.anzianita_anni < 5 ? '2-5 anni' : 'oltre 5 anni', ['meno di 1 anno', '1-2 anni', '2-5 anni', 'oltre 5 anni']],
-    ['Reclami negli ultimi 12 mesi', o => conta(o.n_reclami_12m, [0, 1]), ['nessuno', '1', '2 o più']],
-    ['Ticket all\'assistenza, 12 mesi', o => conta(o.n_ticket_12m, [0, 2]), ['nessuno', '1-2', '3 o più']],
-    ['Cambi di prodotto', o => conta(o.n_cambi_prodotto, [0, 1]), ['nessuno', '1', '2 o più']],
-    ['Solleciti di pagamento, 12 mesi', o => conta(o.n_solleciti_12m, [0, 1]), ['nessuno', '1', '2 o più']],
-    ['Variazione dei consumi', o => { const v = ML.num(o.var_consumo_pct); return v == null ? null : v < -20 ? 'calo oltre 20%' : v > 20 ? 'aumento oltre 20%' : 'entro ±20%' }, ['calo oltre 20%', 'entro ±20%', 'aumento oltre 20%']],
-    ['Area clienti web', o => o.area_clienti_web],
-    ['Voto NPS', o => { const v = ML.num(o.voto_nps); return v == null ? 'non ha risposto' : v <= 6 ? 'detrattori (0-6)' : v <= 8 ? 'passivi (7-8)' : 'promotori (9-10)' }, ['detrattori (0-6)', 'passivi (7-8)', 'promotori (9-10)', 'non ha risposto']],
-    ['Concorrente più vicino', o => o.dist_concorrente == null ? null : o.dist_concorrente < 0.5 ? 'entro 500 m' : o.dist_concorrente < 1 ? '500 m - 1 km' : o.dist_concorrente < 2 ? '1-2 km' : 'oltre 2 km', ['entro 500 m', '500 m - 1 km', '1-2 km', 'oltre 2 km']],
-  ]
-  const box = $('#var-multi'); box.innerHTML = ''
-  gruppi.forEach(([tit, f, ordine], gi) => {
-    const t = {}
-    for (const o of R) { const v = f(o); if (v == null || v === '') continue; const k = String(v); (t[k] = t[k] || [0, 0]); t[k][0]++; t[k][1] += o.churn }
-    let liv = Object.keys(t).filter(k => t[k][0] >= 15)
-    if (liv.length < 2) return
-    liv = ordine ? ordine.filter(k => liv.includes(k)) : liv.sort((a, b) => t[b][0] - t[a][0]).slice(0, 7)
-    const id = 'g-m' + gi
-    box.insertAdjacentHTML('beforeend', `<div class="pan c4"><h3>${tit}</h3><div class="chart basso"><canvas id="${id}"></canvas></div></div>`)
-    const val = liv.map(k => t[k][1] / t[k][0] * 100)
-    grafico(id, { type: 'bar', data: { labels: liv, datasets: [{ data: val, backgroundColor: val.map(v => v > S.base * 100 ? '#C2410C' : '#B8B1A6'), borderRadius: 4, maxBarThickness: 14 }] },
-      options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${fmt(c.raw, 1)}% su ${fmt(t[liv[c.dataIndex]][0])} clienti` } } },
-        scales: { x: { beginAtZero: true, ticks: { callback: v => v + '%' } }, y: { grid: { display: false } } } } })
-  })
-
-  // prezzi: indice rispetto alla media di mercato (= 100), per linea di prodotto
-  const P = S.f.Prodotti || [], M = S.f.Prezzi_mercato || []
-  if (P.length && M.length) {
-    const linee = [...new Set(M.map(m => `${m.categoria} ${String(m.tipo_prezzo).toLowerCase()}`))]
-    const media = {}
-    linee.forEach(l => { const v = M.filter(m => `${m.categoria} ${String(m.tipo_prezzo).toLowerCase()}` === l).map(m => ML.num(m.prezzo_unitario)); media[l] = ML.mean(v) })
-    const marchi = ['La tua azienda', ...new Set(M.map(m => m.marchio))]
-    const ds = marchi.slice(0, 5).map((mk, i) => ({
-      label: mk, backgroundColor: CAT[i], borderRadius: 4, maxBarThickness: 16,
-      data: linee.map(l => {
-        const righe = i === 0 ? P.filter(p => `${p.categoria} ${String(p.tipo_prezzo).toLowerCase()}` === l)
-                              : M.filter(m => m.marchio === mk && `${m.categoria} ${String(m.tipo_prezzo).toLowerCase()}` === l)
-        const v = righe.map(r => ML.num(r.prezzo_unitario)).filter(x => x != null)
-        return v.length ? (ML.mean(v) / media[l] - 1) * 100 : null
-      }) }))
-    grafico('g-prezzi', { type: 'bar', data: { labels: linee, datasets: ds },
-      options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.raw > 0 ? '+' : ''}${fmt(c.raw, 1)}%` } } },
-        scales: { y: { title: { display: true, text: 'scarto dalla media di mercato' }, ticks: { callback: v => (v > 0 ? '+' : '') + v + '%' } }, x: { grid: { display: false } } } } })
-    const gv = R.map(o => o.gap_prezzo).filter(x => x != null), t1 = ML.quantile(gv, 1 / 3), t2 = ML.quantile(gv, 2 / 3)
-    const fp = x => (x > 0 ? '+' : '') + fmt(x, 1) + '%'
-    const b = [[`più economici (< ${fp(t1)})`, x => x < t1], [`in linea`, x => x >= t1 && x <= t2], [`più cari (> ${fp(t2)})`, x => x > t2]]
-    const v = b.map(([, f]) => { const g = R.filter(o => o.gap_prezzo != null && f(o.gap_prezzo)); return g.length ? g.filter(o => o.churn).length / g.length * 100 : null })
-    grafico('g-gap', { type: 'bar', data: { labels: b.map(x => x[0]), datasets: [{ data: v, backgroundColor: v.map(x => x > S.base * 100 ? '#C2410C' : '#B8B1A6'), borderRadius: 4, maxBarThickness: 40 }] },
-      options: { maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmt(c.raw, 1) + '% di churn' } } },
-        scales: { y: { beginAtZero: true, ticks: { callback: x => x + '%' } }, x: { grid: { display: false }, title: { display: true, text: 'clienti divisi in terzi per prezzo effettivo, sconto incluso' } } } } })
-  }
-}
-
-// ───────────────────────── 02 personas
-const ETA = { '18-34': 26, '35-54': 45, '55-74': 64, '75+': 80 }
-const digitale = o => ML.si(o.fattura_digitale) || ML.si(o.area_clienti_web)
-// catalogo dei nomi: ogni persona ha un profilo atteso (pesi sui tratti standardizzati del cluster)
-const PERSONE = {
-  fedelissimo:  { nome: 'Il Fedelissimo', profilo: { anz: 1, dom: .6, var: -.6, rec: -.3 }, azione: 'Rinnovo anticipato a condizioni invariate, senza sconti non richiesti.', look: { capelli: 'corti', colore: '#B9B4AC', occhiali: 1 } },
-  oro:          { nome: "Il Cliente d'Oro", profilo: { ric: 1, prod: .4 }, azione: 'Referente dedicato e revisione annuale delle condizioni.', look: { capelli: 'raccolti', colore: '#3B2F2A', stella: 1 } },
-  nuovo:        { nome: 'Il Nuovo Arrivato', profilo: { anz: -1, var: .3 }, azione: 'Contatto entro i primi 90 giorni per consolidare il rapporto.', look: { capelli: 'ciuffo', colore: '#7A4E2D' } },
-  cacciatore:   { nome: 'Il Cacciatore di Offerte', profilo: { cam: 1, var: .6, anz: -.3 }, azione: 'Offerta a prezzo fisso con un vantaggio legato alla durata del contratto.', look: { capelli: 'lunghi', colore: '#7A4E2D' } },
-  connesso:     { nome: 'Il Cliente Connesso', profilo: { dig: .8, web: .8, eta: -.4 }, azione: 'Comunicazioni via email e app, con offerte legate al profilo.', look: { capelli: 'corti', colore: '#151412', cuffie: 1 } },
-  insoddisfatto:{ nome: "L'Insoddisfatto", profilo: { rec: 1, tic: .8 }, azione: 'Chiamata del servizio clienti per chiudere i problemi aperti, prima di qualsiasi offerta.', look: { capelli: 'calvo', colore: '#3B2F2A', occhiali: 1 } },
-  ritardatario: { nome: 'Il Pagatore in Ritardo', profilo: { sol: 1, dom: -.5 }, azione: 'Proposta di domiciliazione e piano di rientro prima delle scadenze.', look: { capelli: 'ciuffo', colore: '#151412' } },
-  imprenditore: { nome: "L'Imprenditore", profilo: { bus: 1, ric: .3 }, azione: 'Gestione con un referente dedicato e condizioni per partita IVA.', look: { capelli: 'corti', colore: '#3B2F2A', cravatta: 1 } },
-  tradizionale: { nome: 'Il Tradizionalista', profilo: { eta: 1, dig: -.6, web: -.6 }, azione: 'Contatto telefonico o allo sportello, comunicazioni cartacee semplici.', look: { capelli: 'raccolti', colore: '#B9B4AC', occhiali: 1 } },
-  multiservizio:{ nome: 'Il Cliente Multiservizio', profilo: { prod: 1 }, azione: 'Revisione congiunta delle condizioni di tutti i servizi attivi.', look: { capelli: 'lunghi', colore: '#151412' } },
-  silenzioso:   { nome: 'Il Cliente Silenzioso', profilo: { tic: -.8, rec: -.6, web: -.6 }, azione: 'Contatto periodico per misurare la soddisfazione prima del rinnovo.', look: { capelli: 'corti', colore: '#7A4E2D' } },
-  giovane:      { nome: 'Il Giovane Mobile', profilo: { eta: -1, var: .5, anz: -.4 }, azione: 'Offerte digitali con prezzo bloccato e vantaggi per chi resta.', look: { capelli: 'raccolti', colore: '#7A4E2D', cuffie: 1 } },
-  classico:     { nome: 'Il Classico', profilo: {}, azione: 'Comunicazione standard e controllo periodico dello score.', look: { capelli: 'corti', colore: '#3B2F2A' } },
-}
-// assegna a ogni cluster il nome piu' simile (senza ripetizioni): somiglianza = pesi · z / |pesi|
-function somiglianza(g, id) {
-  const z = Object.fromEntries(g.zm.map(t => [t.u, t.z]))
-  if (id === 'classico') return 0.35 - ML.mean(g.zm.map(t => Math.abs(t.z)))
-  const w = Object.entries(PERSONE[id].profilo).filter(([u]) => u in z)
-  if (!w.length) return null
-  return w.reduce((s, [u, p]) => s + p * z[u], 0) / Math.sqrt(w.reduce((s, [, p]) => s + p * p, 0))
-}
-function nomina(gruppi) {
-  const coppie = []
-  gruppi.forEach((g, gi) => { for (const id in PERSONE) { const v = somiglianza(g, id); if (v != null) coppie.push([v, gi, id]) } })
-  const out = {}, usati = new Set()
-  coppie.sort((a, b) => b[0] - a[0]).forEach(([, gi, id]) => { if (!(gi in out) && !usati.has(id)) { out[gi] = id; usati.add(id) } })
-  return gruppi.map((_, gi) => out[gi] || 'classico')
-}
-// faccina: aspetto dal catalogo, espressione dal churn del gruppo rispetto alla media
-let nFacce = 0
-function faccia(look, churn, colore) {
-  const id = 'fc' + (nFacce++), pelle = '#F2D6BD', ink = '#151412', h = look.colore
-  const umore = churn > S.base * 1.3 ? 'giu' : churn < S.base * 0.8 ? 'su' : 'pari'
-  const dietro = look.capelli === 'lunghi' ? `<path d="M17 30 C16 12, 48 12, 47 30 L48 47 L40 47 L40 28 L24 28 L24 47 L16 47 Z" fill="${h}"/>` : ''
-  const capelli = {
-    corti: `<path d="M18.8 30 C16 6, 48 6, 45.2 30 C44 23, 40 20, 32 20 C24 20, 20 23, 18.8 30 Z" fill="${h}"/>`,
-    ciuffo: `<path d="M18.8 30 C15 5, 45 2.5, 46.5 25 C44 21, 38 19, 31 20.5 C26 21.5, 22 23.5, 18.8 30 Z" fill="${h}"/>`,
-    lunghi: `<path d="M18.8 28 C16.5 5.5, 47.5 5.5, 45.2 28 C42 22, 37 19.5, 31 20 C25 20.5, 21 23, 18.8 28 Z" fill="${h}"/>`,
-    raccolti: `<circle cx="32" cy="8.5" r="5.5" fill="${h}"/><path d="M18.8 29 C16.5 5.5, 47.5 5.5, 45.2 29 C43 22.5, 39 20, 32 20 C25 20, 21 22.5, 18.8 29 Z" fill="${h}"/>`,
-    calvo: `<path d="M19.6 31 C19 26, 20 23, 22 22 L22.5 31 Z M44.4 31 C45 26, 44 23, 42 22 L41.5 31 Z" fill="${h}"/>`,
-  }[look.capelli] || ''
-  const bocca = { su: 'M27 35.5 Q32 40 37 35.5', pari: 'M28 36.5 L36 36.5', giu: 'M27 38.5 Q32 34.5 37 38.5' }[umore]
-  const ciglia = umore === 'giu' ? `<path d="M24 25.5 L29 23.6 M35 23.6 L40 25.5" stroke="${ink}" stroke-width="1.4" stroke-linecap="round"/>` : ''
-  const corpo = look.cravatta
-    ? `<path d="M8 64 C10 50, 21 46, 32 46 C43 46, 54 50, 56 64 Z" fill="${ink}"/><path d="M26.5 46 L32 54 L37.5 46 Z" fill="#fff"/><path d="M31 48.5 L33 48.5 L34.2 58 L32 61 L29.8 58 Z" fill="#C2410C"/>`
-    : `<path d="M8 64 C10 50, 21 46, 32 46 C43 46, 54 50, 56 64 Z" fill="${colore}"/>`
-  return `<svg viewBox="0 0 64 64" class="faccia" aria-hidden="true"><defs><clipPath id="${id}"><circle cx="32" cy="32" r="32"/></clipPath></defs>
-    <g clip-path="url(#${id})"><rect width="64" height="64" fill="${colore}22"/>${dietro}${corpo}<rect x="28" y="38" width="8" height="9" fill="${pelle}"/>
-    <ellipse cx="32" cy="28.5" rx="12.5" ry="13.5" fill="${pelle}"/>${capelli}
-    <circle cx="27" cy="29" r="1.6" fill="${ink}"/><circle cx="37" cy="29" r="1.6" fill="${ink}"/>${ciglia}
-    ${look.occhiali ? `<g fill="none" stroke="${ink}" stroke-width="1.3"><circle cx="27" cy="29" r="4"/><circle cx="37" cy="29" r="4"/><path d="M31 29 L33 29"/></g>` : ''}
-    <path d="${bocca}" fill="none" stroke="${ink}" stroke-width="1.6" stroke-linecap="round"/>
-    ${look.cuffie ? `<path d="M18 29 C16.5 3.5, 47.5 3.5, 46 29" fill="none" stroke="${ink}" stroke-width="2.6"/><rect x="16" y="26" width="5" height="9" rx="2" fill="${ink}"/><rect x="43" y="26" width="5" height="9" rx="2" fill="${ink}"/>` : ''}</g>
-    ${look.stella ? '<path d="M53 4 L55.4 9.2 L61 9.8 L56.8 13.6 L58 19 L53 16.2 L48 19 L49.2 13.6 L45 9.8 L50.6 9.2 Z" fill="#D4A843" stroke="#fff" stroke-width="1"/>' : ''}</svg>`
-}
-function personasRegole() {
-  const R = S.d.righe, att = R.filter(o => !o.churn)
-  const p85 = ML.quantile(att.map(o => o.ricavo), 0.85), med = ML.median(att.map(o => o.anzianita_anni))
-  const dom = o => /domicil/i.test(o.metodo_pagamento || ''), dig = digitale
-  const DEF = {
-    grande: [PERSONE.oro.nome, 'Ricavo nel 15% più alto del parco clienti. Il valore giustifica un presidio dedicato anche quando il rischio è basso.', 'Referente dedicato e revisione annuale delle condizioni.'],
-    storico: [PERSONE.fedelissimo.nome, 'Anzianità sopra la mediana, prezzo fisso e pagamento domiciliato. È la parte più stabile del parco clienti.', 'Rinnovo anticipato a condizioni invariate, senza sconti non richiesti.'],
-    volatile: [PERSONE.nuovo.nome, 'Anzianità sotto la mediana e prezzo variabile. Il churn si concentra nei primi due anni di rapporto.', 'Contatto entro i primi 90 giorni e proposta di passaggio a prezzo fisso.'],
-    digitale: [PERSONE.connesso.nome, 'Usa la fattura digitale o l\'area clienti web. Si raggiunge online a costo contenuto.', 'Comunicazioni via email e area clienti, con offerte legate al profilo.'],
-    main: [PERSONE.classico.nome, 'Nessuna delle caratteristiche precedenti. Rappresenta il profilo medio del parco clienti.', 'Comunicazione standard e controllo periodico dello score.'],
-  }
-  R.forEach(o => {
-    o.per_regole = o.ricavo >= p85 ? 'grande'
-      : o.anzianita_anni >= med && o.prezzo_variabile === 0 && dom(o) ? 'storico'
-      : o.anzianita_anni < med && o.prezzo_variabile === 1 ? 'volatile'
-      : dig(o) ? 'digitale' : 'main'
-  })
-  const LOOK = { grande: 'oro', storico: 'fedelissimo', volatile: 'nuovo', digitale: 'connesso', main: 'classico' }
-  S.regole = Object.entries(DEF).map(([k, [nome, descr, azione]], i) => ({ k, nome, descr, azione, colore: CAT[i], look: PERSONE[LOOK[k]].look, membri: R.filter(o => o.per_regole === k) }))
-  S.regoleNota = `Soglie: ricavo da ${eur(p85)} al mese (85° percentile) · anzianità mediana ${fmt(med, 1)} anni`
-  S.regoleSoglie = { p85, med }
-}
-const TRATTI = {
-  anz: ['di lunga data', 'nuovi'], ric: ['alto valore', 'basso valore'], dig: ['digitali', 'non digitali'], dom: ['domiciliati', 'senza domiciliazione'],
-  var: ['a prezzo variabile', 'a prezzo fisso'], prod: ['multi-prodotto', 'mono-prodotto'], rec: ['con reclami', 'senza reclami'], eta: ['senior', 'giovani'], bus: ['business', 'privati'],
-  tic: ['molti ticket', 'pochi ticket'], web: ['con area web', 'senza area web'],
-  sol: ['con solleciti', 'senza solleciti'], cam: ['con cambi di prodotto', 'senza cambi di prodotto'],
-}
-function personasCluster(k = 5) {
-  const R = S.d.righe
-  const feat = [
-    ['anz', o => Math.log1p(o.anzianita_anni ?? 0)], ['ric', o => Math.log1p(o.ricavo ?? 0)], ['dig', o => ML.si(o.fattura_digitale) ? 1 : 0],
-    ['dom', o => /domicil/i.test(o.metodo_pagamento || '') ? 1 : 0], ['var', o => o.prezzo_variabile ?? 0], ['prod', o => ML.num(o.n_prodotti) ?? 1],
-    ['rec', o => Math.min(ML.num(o.n_reclami_12m) ?? 0, 4)], ['eta', o => ETA[o.fascia_eta] ?? null], ['bus', o => /business/i.test(o.tipo_cliente || '') ? 1 : 0],
-    ['tic', o => o.n_ticket_12m == null || o.n_ticket_12m === '' ? null : Math.min(ML.num(o.n_ticket_12m), 6)],
-    ['web', o => o.area_clienti_web == null || o.area_clienti_web === '' ? null : ML.si(o.area_clienti_web) ? 1 : 0],
-    ['sol', o => o.n_solleciti_12m == null || o.n_solleciti_12m === '' ? null : Math.min(ML.num(o.n_solleciti_12m), 5)],
-    ['cam', o => o.n_cambi_prodotto == null || o.n_cambi_prodotto === '' ? null : Math.min(ML.num(o.n_cambi_prodotto), 3)],
-  ]
-  const usate = [], cols = []
-  for (const [k, f] of feat) {
-    const v = R.map(f), ok = v.filter(x => x != null)
-    if (ok.length < R.length * 0.5 || new Set(ok).size < 2) continue
-    const m = ML.mean(ok), sd = Math.sqrt(ML.mean(ok.map(x => (x - m) ** 2))) || 1
-    usate.push(k); cols.push(v.map(x => ((x ?? m) - m) / sd))
-  }
-  const Z = R.map((_, i) => cols.map(c => c[i]))
-  const km = ML.kmeans(Z, k)
-  // nome del gruppo: i due tratti che piu' lo distinguono dalla media
-  const gruppi = [...Array(k).keys()].map(c => {
-    const idx = km.lab.map((l, i) => l === c ? i : -1).filter(i => i >= 0)
-    const zm = usate.map((u, j) => ({ u, z: ML.mean(idx.map(i => Z[i][j])) })).sort((a, b) => Math.abs(b.z) - Math.abs(a.z))
-    const tratti = zm.slice(0, 2).map(t => TRATTI[t.u][t.z > 0 ? 0 : 1])
-    return { idx, tratti, zm }
-  }).sort((a, b) => b.idx.length - a.idx.length)
-  const scelti = nomina(gruppi)
-  S.cluster = gruppi.map((g, i) => {
-    const membri = g.idx.map(j => R[j]), P = PERSONE[scelti[i]]
-    membri.forEach(o => o.per_cluster = i)
-    const ch = membri.filter(o => o.churn).length / membri.length
-    const azione = (ch > S.base * 1.3 ? 'Gruppo prioritario. ' : '') + P.azione
-    const descr = 'Differenze principali rispetto alla media: ' + g.zm.slice(0, 3).map(t => TRATTI[t.u][t.z > 0 ? 0 : 1]).join(', ') + '.'
-    return { k: i, nome: P.nome, gruppo: 'Gruppo ' + String.fromCharCode(65 + i), descr, azione, colore: CAT[i], look: P.look, membri }
-  })
-  S.clusterNota = `k-means su ${usate.length} variabili standardizzate · 5 gruppi · nome scelto dal catalogo in base ai tratti del gruppo`
-  S.clusterInfo = { usate, gruppi, scelti, n: R.length }
-}
-const ASSI = [   // [etichetta, valore del gruppo M] — l'asse compare solo se il dato esiste
-  ['Anzianità', M => rk(M, 'anzianita_anni')], ['Valore', M => rk(M, 'ricavo')],
-  ['Canali digitali', M => quota(M, digitale)], ['Domiciliazione', M => quota(M, o => /domicil/i.test(o.metodo_pagamento || ''))],
-  ['Prezzo fisso', M => quota(M, o => o.prezzo_variabile === 0)], ['Multi-prodotto', M => quota(M, o => (ML.num(o.n_prodotti) ?? 1) > 1)],
-  ['Ticket', M => rk(M, 'ticket')], ['Rischio', M => rk(M, 'score')],
-]
-const quota = (M, f) => M.filter(f).length / (M.length || 1) * 100
-const rk = (M, k) => { const v = M.map(o => o['r_' + k]).filter(v => v != null); return v.length ? ML.mean(v) * 100 : null }
-const assiUsati = () => ASSI.filter(([, f]) => f(S.d.righe) != null)
-const radarValori = M => assiUsati().map(([, f]) => f(M))
-let modoPer = 'regole', selPer = 0
-function disegnaPersonas() {
-  const G = modoPer === 'regole' ? S.regole : S.cluster, R = S.d.righe
-  $('#per-nota').textContent = modoPer === 'regole' ? S.regoleNota : S.clusterNota
-  $('#per-cards').innerHTML = G.map((g, i) => {
-    const M = g.membri, att = M.filter(o => !o.churn), n = M.length
-    const ch = M.filter(o => o.churn).length / (n || 1)
-    const fb = ['Basso', 'Medio', 'Alto'].map(f => att.filter(o => o.fascia === f).length / (att.length || 1))
-    return `<button type="button" class="pcard" style="--c:${g.colore}" aria-pressed="${i === selPer}" data-i="${i}">
-      <span class="quota">${g.gruppo ? g.gruppo + ' · ' : ''}${fmt(n)} clienti · ${pct(n / R.length, 0)}</span>
-      <div class="ptesta">${faccia(g.look, ch, g.colore)}<h3>${esc(g.nome)}</h3></div>
-      <dl><dt>Churn 12 mesi</dt><dd style="color:${ch > S.base ? 'var(--accent)' : 'inherit'}">${pct(ch)}</dd>
-        <dt>Score medio attivi</dt><dd>${pct(ML.mean(att.map(o => o.score)))}</dd>
-        <dt>Ricavo medio mensile</dt><dd>${eur(ML.mean(M.map(o => o.ricavo || 0)))}</dd></dl>
-      <div><div class="fasce-bar">${fb.map((v, j) => `<span style="width:${v * 100}%;background:${Object.values(FASCE)[j]}"></span>`).join('')}</div>
-        <span class="fasce-leg">rischio basso ${pct(fb[0], 0)} · medio ${pct(fb[1], 0)} · alto ${pct(fb[2], 0)}</span></div>
-      <p>${esc(g.descr)}</p>
-      <p class="az"><b>Azione consigliata</b>${esc(g.azione)}</p></button>`
-  }).join('')
-  document.querySelectorAll('.pcard').forEach(b => b.onclick = () => { selPer = +b.dataset.i; disegnaPersonas() })
-  const g = G[selPer]
-  $('#radar-tit').textContent = 'Profilo · ' + g.nome
-  grafico('g-radar', { type: 'radar', data: { labels: assiUsati().map(a => a[0]), datasets: [
-      { label: g.nome, data: radarValori(g.membri), borderColor: g.colore, backgroundColor: g.colore + '33', borderWidth: 2, pointRadius: 4, pointBackgroundColor: g.colore },
-      { label: 'Tutti i clienti', data: radarValori(R), borderColor: '#8C867D', backgroundColor: 'transparent', borderDash: [5, 4], borderWidth: 1.5, pointRadius: 3, pointBackgroundColor: '#8C867D' }] },
-    options: { maintainAspectRatio: false, plugins: { legend: { position: 'bottom' }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${fmt(c.raw, 0)}` } } },
-      scales: { r: { min: 0, max: 100, ticks: { stepSize: 25, backdropColor: 'transparent', font: { size: 10 } }, pointLabels: { font: { size: 12 } }, grid: { color: '#E4E0D9' }, angleLines: { color: '#E4E0D9' } } } } })
-  disegnaMetodo()
-  $('#per-matrice').innerHTML = `<table><thead><tr><th class="l">Gruppo</th><th>Attivi</th><th>Basso</th><th>Medio</th><th>Alto</th><th>Ricavo mensile in fascia alta</th></tr></thead><tbody>${
-    G.map(g => { const a = g.membri.filter(o => !o.churn), q = f => a.filter(o => o.fascia === f).length / (a.length || 1)
-      return `<tr><td class="l"><span style="display:inline-block;width:10px;height:10px;background:${g.colore};margin-right:8px"></span>${esc(g.nome)}</td><td>${fmt(a.length)}</td><td>${pct(q('Basso'), 0)}</td><td>${pct(q('Medio'), 0)}</td><td class="pt">${pct(q('Alto'), 0)}</td><td>${eur(a.filter(o => o.fascia === 'Alto').reduce((s, o) => s + (o.ricavo || 0), 0))}</td></tr>` }).join('')}</tbody></table>`
-}
-// regole o metodo del clustering, piu' i valori medi di ogni gruppo
-const NOMI_VAR = { anz: 'anzianità (scala logaritmica)', ric: 'ricavo mensile (scala logaritmica)', dig: 'fattura digitale', dom: 'pagamento domiciliato',
-  var: 'prezzo variabile', prod: 'numero di prodotti', rec: 'reclami (fino a 4)', eta: 'età stimata dalla fascia', bus: 'cliente business',
-  tic: 'ticket (fino a 6)', web: 'area clienti web', sol: 'solleciti (fino a 5)', cam: 'cambi di prodotto (fino a 3)' }
-const presente = c => S.d.righe.some(o => o[c] != null && o[c] !== '')
-function righeMedie() {
-  const R = [
-    ['Churn 12 mesi', o => o.churn ? 1 : 0, 'q'],
-    ['Score medio (clienti attivi)', o => o.churn ? null : o.score, 'p'],
-    ['Anzianità media (anni)', o => o.anzianita_anni, 'n'],
-    ['Ricavo mensile medio', o => o.ricavo, 'e'],
-    ['Prezzo variabile', o => o.prezzo_variabile, 'q'],
-    ['Pagamento domiciliato', o => /domicil/i.test(o.metodo_pagamento || '') ? 1 : 0, 'q', 'metodo_pagamento'],
-    ['Fattura digitale', o => o.fattura_digitale == null || o.fattura_digitale === '' ? null : ML.si(o.fattura_digitale) ? 1 : 0, 'q', 'fattura_digitale'],
-    ['Area clienti web', o => o.area_clienti_web == null || o.area_clienti_web === '' ? null : ML.si(o.area_clienti_web) ? 1 : 0, 'q', 'area_clienti_web'],
-    ['Clienti business', o => /business/i.test(o.tipo_cliente || '') ? 1 : 0, 'q', 'tipo_cliente'],
-    ['Età media (stimata dalla fascia)', o => ETA[o.fascia_eta] ?? null, 'n', 'fascia_eta'],
-    ['Prodotti per cliente', o => ML.num(o.n_prodotti), 'n', 'n_prodotti'],
-    ['Reclami in 12 mesi', o => ML.num(o.n_reclami_12m), 'n', 'n_reclami_12m'],
-    ['Ticket in 12 mesi', o => ML.num(o.n_ticket_12m), 'n', 'n_ticket_12m'],
-    ['Solleciti in 12 mesi', o => ML.num(o.n_solleciti_12m), 'n', 'n_solleciti_12m'],
-    ['Cambi di prodotto', o => ML.num(o.n_cambi_prodotto), 'n', 'n_cambi_prodotto'],
-  ]
-  return R.filter(r => !r[3] || presente(r[3]))
-}
-function tabellaMedie(G) {
-  const tutti = S.d.righe, F = { q: v => pct(v, 0), p: v => pct(v, 1), n: v => fmt(v, 1), e: v => eur(v) }
-  const media = (M, f) => { const v = M.map(f).filter(x => x != null); return v.length ? ML.mean(v) : null }
-  const righe = righeMedie().map(([l, f, t]) => {
-    const vt = tutti.map(f).filter(x => x != null), m = ML.mean(vt), sd = Math.sqrt(ML.mean(vt.map(x => (x - m) ** 2))) || 1
-    return `<tr><td class="l">${l}</td>${G.map(g => { const v = media(g.membri, f); if (v == null) return '<td>—</td>'
-      const z = (v - m) / sd, cl = z >= 0.5 ? 'su' : z <= -0.5 ? 'giu' : ''
-      return `<td class="${cl}">${F[t](v)}${cl ? (cl === 'su' ? ' ↑' : ' ↓') : ''}</td>` }).join('')}<td class="tutti">${F[t](m)}</td></tr>`
-  }).join('')
-  return `<div class="tab"><table class="medie"><thead><tr><th class="l">Variabile</th>${G.map(g => `<th><i style="background:${g.colore}"></i>${esc(g.nome)}<small>${fmt(g.membri.length)} clienti</small></th>`).join('')}<th class="tutti">Tutti<small>${fmt(tutti.length)} clienti</small></th></tr></thead><tbody>${righe}</tbody></table></div>
-    <p class="nota">Con la freccia i valori che si scostano dalla media del parco clienti di almeno mezza deviazione standard: ↑ sopra, ↓ sotto.</p>`
-}
-function disegnaMetodo() {
-  let h
-  if (modoPer === 'regole') {
-    const { p85, med } = S.regoleSoglie, G = S.regole
-    const regola = { grande: `ricavo mensile da ${eur(p85)} (85° percentile dei clienti attivi)`,
-      storico: `anzianità da ${fmt(med, 1)} anni (mediana), prezzo fisso e pagamento domiciliato`,
-      volatile: `anzianità sotto ${fmt(med, 1)} anni e prezzo variabile`,
-      digitale: 'fattura digitale oppure area clienti web', main: 'tutti gli altri clienti' }
-    h = `<p class="sub-p">Ogni cliente entra nel primo gruppo di cui rispetta la regola, nell'ordine indicato. Le soglie si calcolano sui clienti attivi del file.</p>
-      <div class="tab"><table class="regole-tab"><thead><tr><th>#</th><th class="l">Gruppo</th><th class="l">Regola</th><th>Clienti</th></tr></thead><tbody>${
-        G.map((g, i) => `<tr><td>${i + 1}</td><td class="l"><i style="background:${g.colore}"></i>${esc(g.nome)}</td><td class="l">${regola[g.k]}</td><td>${fmt(g.membri.length)}</td></tr>`).join('')}</tbody></table></div>`
-  } else {
-    const I = S.clusterInfo, G = S.cluster
-    const z = v => (v > 0 ? '+' : '') + fmt(v, 1)
-    h = `<div class="scala">
-        <p><b>Variabili.</b> ${I.usate.map(u => NOMI_VAR[u]).join(', ')}. Ogni variabile è standardizzata, (valore − media) ÷ deviazione standard, così pesano tutte allo stesso modo.</p>
-        <p><b>K-means con 5 gruppi.</b> Ogni cliente va al centro più vicino e i centri si ricalcolano finché i gruppi non cambiano. Si provano 6 partenze diverse e si tiene la soluzione con i gruppi più compatti.${I.n > 30000 ? ` Con ${fmt(I.n)} clienti i centri si stimano su un campione di 30.000, poi si assegnano tutti i clienti.` : ''}</p>
-        <p><b>Nome.</b> Il profilo di ogni gruppo, cioè gli scarti dalla media, è confrontato con i profili del catalogo dei nomi. Ogni gruppo prende il nome più simile, senza ripetizioni.</p>
-      </div>
-      <div class="tab"><table class="regole-tab"><thead><tr><th class="l">Gruppo</th><th class="l">Tratti più marcati (scarto standardizzato)</th><th>Somiglianza con il nome</th></tr></thead><tbody>${
-        G.map((g, i) => `<tr><td class="l"><i style="background:${g.colore}"></i>${g.gruppo} · ${esc(g.nome)}</td><td class="l">${I.gruppi[i].zm.slice(0, 3).map(t => `${TRATTI[t.u][t.z > 0 ? 0 : 1]} <span class="z">${z(t.z)}</span>`).join(' · ')}</td><td>${fmt(somiglianza(I.gruppi[i], I.scelti[i]), 2)}</td></tr>`).join('')}</tbody></table></div>`
-  }
-  $('#per-metodo-corpo').innerHTML = h + '<p class="label" style="margin-top:24px">Valori medi per gruppo</p>' + tabellaMedie(modoPer === 'regole' ? S.regole : S.cluster)
-}
-document.querySelectorAll('#per-modo button').forEach(b => b.onclick = () => {
-  modoPer = b.dataset.v; selPer = 0
-  document.querySelectorAll('#per-modo button').forEach(x => x.setAttribute('aria-pressed', x === b))
-  disegnaPersonas()
-})
-
-// ───────────────────────── 03 scoring
-function motivi(i) {      // i due segnali che spingono di piu' lo score (dalla logistica)
-  const L = S.logit, x = S.d.X[i], out = []
-  S.d.cols.forEach((c, j) => {
-    const z = (x[j] - L.mu[j]) / L.sd[j], v = L.b[j + 1] * z
-    if (v <= 0.05) return
-    if (c.tipo === 'binaria' && x[j] !== 1) return
-    if (c.k.endsWith('=ND') || c.k.endsWith('_mancante')) return
-    if (/=ND$/.test(c.k)) return
-    out.push([v, c.tipo === 'binaria' ? c.l : c.l.replace(/\s*\(.*\)/, '') + (z > 0 ? ' ↑' : ' ↓')])
-  })
-  return out.sort((a, b) => b[0] - a[0]).slice(0, 2).map(m => m[1]).join(' · ')
-}
-function disegnaScoring() {
-  const R = S.R, best = R.migliore, righe = S.d.righe
-  const att = righe.map((o, i) => [o, i]).filter(([o]) => !o.churn)
-  const alti = att.filter(([o]) => o.fascia === 'Alto')
-  $('#sco-nums').innerHTML = [
-    [fmt(best.auc, 3), 'AUC del modello scelto', best.nome],
-    [fmt(best.lift10, 1) + '×', 'Lift nel primo decile', 'rispetto al tasso medio di churn'],
-    [pct(best.presi20, 0), 'Cessati intercettati', 'contattando il 20% dei clienti con score più alto'],
-    [fmt(alti.length), 'Clienti attivi in fascia alta', eur(alti.reduce((s, [o]) => s + (o.ricavo || 0), 0)) + ' di ricavo mensile', true],
-  ].map(([b, p, s, a]) => `<div class="num"><b class="${a ? 'acc' : ''}">${b}</b><p>${p}</p><small>${esc(s)}</small></div>`).join('')
-  disegnaFasce(att.map(([o]) => o))
-  if (R.campione) $('#ver-tit').textContent = `Risultati sul campione di verifica (${fmt(R.campione.te)} clienti)`
-  S.sel = best.id
-  disegnaModello()
-  const imp = best.importanza.map((v, j) => ({ l: S.d.cols[j].l, v })).sort((a, b) => b.v - a.v).slice(0, 10)
-  $('#imp-tit').textContent = 'Variabili più rilevanti · ' + best.nome
-  document.getElementById('g-imp').parentNode.style.height = imp.length * 30 + 60 + 'px'
-  grafico('g-imp', { type: 'bar', data: { labels: imp.map(x => x.l), datasets: [{ data: imp.map(x => x.v), backgroundColor: '#008F87', borderRadius: 4, maxBarThickness: 14 }] },
-    options: { indexAxis: 'y', maintainAspectRatio: false, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => fmt(c.raw, 3) } } },
-      scales: { x: { beginAtZero: true, title: { display: true, text: best.id === 'logistica' ? 'coefficiente standardizzato (valore assoluto)' : 'calo di AUC se la variabile viene permutata' } }, y: { grid: { display: false }, ticks: { autoSkip: false } } } } })
-  const nf = f => att.filter(([o]) => o.fascia === f).length
-  $('#sco-fasce').innerHTML = `I 25 clienti attivi con score più alto. Fasce di rischio sui clienti attivi: <b>alta</b> ${fmt(nf('Alto'))}, <b>media</b> ${fmt(nf('Medio'))}, <b>bassa</b> ${fmt(nf('Basso'))}.`
-  const top = att.sort((a, b) => b[0].score - a[0].score).slice(0, 25)
-  const nomeReg = k => S.regole.find(g => g.k === k)?.nome || ''
-  $('#sco-top').innerHTML = `<table><thead><tr><th>#</th><th class="l">Cliente</th><th class="l">Persona</th><th class="l">Segnali principali</th><th class="l">Comune</th><th>Ricavo mese</th><th>Score</th><th>Fascia</th></tr></thead><tbody>${
-    top.map(([o, i], r) => `<tr><td>${r + 1}</td><td class="l">${esc(o.id_cliente)}<small>${esc(o.prodotto)}</small></td><td class="l">${esc(nomeReg(o.per_regole))}</td><td class="l">${esc(motivi(i))}</td><td class="l">${esc(o.comune)}</td><td>${eur(o.ricavo)}</td><td class="pt">${pct(o.score)}</td><td><span class="tag f-${o.fascia}">${o.fascia}</span></td></tr>`).join('')}</tbody></table>`
-}
-function disegnaFasce(A) {        // A = clienti attivi
-  const F = [['Alto', 'Alto rischio', `score da ${pct(S.sogliaAlta)}, almeno il doppio del tasso medio`],
-             ['Medio', 'Medio rischio', `score tra ${pct(S.sogliaMedia)} e ${pct(S.sogliaAlta)}`],
-             ['Basso', 'Basso rischio', `score sotto ${pct(S.sogliaMedia)}, il tasso medio`]]
-  const g = F.map(([f]) => A.filter(o => o.fascia === f))
-  const q = g.map(x => x.length / (A.length || 1))
-  // 100 omini, arrotondamento ai resti piu' grandi
-  const n = q.map(v => Math.floor(v * 100)), resto = 100 - n.reduce((a, b) => a + b, 0)
-  q.map((v, i) => [v * 100 - n[i], i]).sort((a, b) => b[0] - a[0]).slice(0, resto).forEach(([, i]) => n[i]++)
-  $('#fasce-regola').innerHTML = `Regola fissa sul tasso medio di churn del parco clienti (${pct(S.base)}): <b>alto</b> se lo score è almeno il doppio del tasso medio, <b>medio</b> se è tra il tasso medio e il doppio, <b>basso</b> se è sotto. Ogni omino è l'1% dei clienti attivi.`
-  $('#fasce-omini').innerHTML = F.flatMap(([f], i) => Array(n[i]).fill(OMINO(FASCE[f]))).join('')
-  $('#fasce-omini').setAttribute('role', 'img')
-  $('#fasce-omini').setAttribute('aria-label', F.map(([, l], i) => `${l} ${pct(q[i], 0)}`).join(', '))
-  $('#fasce-blocchi').innerHTML = F.map(([f, l, r], i) => `<div>${OMINO(FASCE[f])}<b>${pct(q[i], 0)}</b><span class="nome">${l}</span>
-    <dl><dt>Clienti attivi</dt><dd>${fmt(g[i].length)}</dd>
-      <dt>Score medio</dt><dd>${pct(ML.mean(g[i].map(o => o.score)))}</dd>
-      <dt>Uscite attese in 12 mesi</dt><dd>${fmt(g[i].reduce((s, o) => s + o.score, 0))}</dd>
-      <dt>Ricavo mensile</dt><dd>${eur(g[i].reduce((s, o) => s + (o.ricavo || 0), 0))}</dd></dl>
-    <span class="regola">${r}</span></div>`).join('')
-}
-function disegnaModello() {      // tabella, ROC e lift del modello selezionato
-  const R = S.R, best = R.migliore, sel = R.modelli.find(m => m.id === S.sel) || best
-  $('#sco-modelli').innerHTML = `<table><thead><tr><th class="l">Modello</th><th>AUC</th><th>Lift 10%</th><th>Cessati nel 20%</th><th>Secondi</th></tr></thead><tbody>${
-    R.modelli.map(m => `<tr data-id="${m.id}" class="${m === sel ? 'sel' : ''}" tabindex="0" aria-pressed="${m === sel}"><td class="l">${m.nome}${m === best ? ' <span class="tag" style="color:var(--accent)">scelto</span>' : ''}</td><td class="${m === sel ? 'pt' : ''}">${fmt(m.auc, 3)}</td><td>${fmt(m.lift10, 2)}×</td><td>${pct(m.presi20, 0)}</td><td>${fmt(m.secondi, 2)}</td></tr>`).join('')}</tbody></table>`
-  document.querySelectorAll('#sco-modelli tbody tr').forEach(tr => {
-    const vai = () => { if (S.sel !== tr.dataset.id) { S.sel = tr.dataset.id; disegnaModello() } }
-    tr.onclick = vai; tr.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vai() } }
-  })
-  const ordine = ['logistica', 'rf', 'gbm']
-  const serie = ordine.map((id, i) => { const m = R.modelli.find(x => x.id === id), on = m === sel
-    return { label: `${m.nome} (${fmt(m.auc, 3)})`, data: m.roc, borderColor: on ? CAT[i] : CAT[i] + '40', backgroundColor: CAT[i], borderWidth: on ? 3 : 1.5, pointRadius: 0, tension: 0, order: on ? 0 : 1 } })
-  $('#roc-tit').textContent = 'Curva ROC · ' + sel.nome
-  grafico('g-roc', { type: 'line', data: { datasets: [...serie,
-      { label: 'Previsione casuale', data: [{ x: 0, y: 0 }, { x: 1, y: 1 }], borderColor: '#B8B1A6', borderDash: [5, 4], borderWidth: 1, pointRadius: 0, order: 2 }] },
-    options: { maintainAspectRatio: false, parsing: false, animation: { duration: 250 }, interaction: { mode: 'nearest', intersect: false },
-      plugins: { legend: { position: 'bottom', labels: { sort: (a, b) => a.datasetIndex - b.datasetIndex }, onClick: (e, it) => { const id = ordine[it.datasetIndex]; if (id) { S.sel = id; disegnaModello() } } },
-        tooltip: { callbacks: { label: c => `${c.dataset.label}: veri positivi ${pct(c.raw.y, 0)} con falsi positivi ${pct(c.raw.x, 0)}` } } },
-      scales: { x: { type: 'linear', min: 0, max: 1, title: { display: true, text: 'Falsi positivi' }, ticks: { callback: v => v * 100 + '%' } },
-                y: { min: 0, max: 1, title: { display: true, text: 'Veri positivi (cessati intercettati)' }, ticks: { callback: v => v * 100 + '%' } } } } })
-  $('#lift-tit').textContent = 'Lift per decile · ' + sel.nome
-  grafico('g-lift', { data: { labels: sel.decili.map(d => d.decile), datasets: [
-      { type: 'bar', label: 'Lift', data: sel.decili.map(d => d.lift), backgroundColor: sel.decili.map((d, i) => i === 0 ? '#C2410C' : '#B8B1A6'), borderRadius: 4, maxBarThickness: 28 },
-      { type: 'line', label: 'Media', data: sel.decili.map(() => 1), borderColor: '#151412', borderDash: [5, 4], borderWidth: 1, pointRadius: 0 }] },
-    options: { maintainAspectRatio: false, animation: { duration: 250 }, plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => c.dataset.label === 'Media' ? 'media = 1' : `${fmt(c.raw, 2)}× · ${pct(sel.decili[c.dataIndex].tasso)} di cessati` } } },
-      scales: { y: { beginAtZero: true, title: { display: true, text: 'volte la media' } }, x: { grid: { display: false }, title: { display: true, text: 'decile di score' } } } } })
-}
-$('#scarica').onclick = () => {      // file Excel: clienti attivi ordinati per score + foglio legenda
-  const att = S.d.righe.map((o, i) => [o, i]).filter(([o]) => !o.churn).sort((a, b) => b[0].score - a[0].score)
-  const testa = ['Posizione', 'id_cliente', 'Score churn', 'Fascia di rischio', 'Persona (regole)', 'Gruppo (clustering)', 'Segnali principali', 'Prodotto', 'Comune', 'Ricavo mensile (€)']
-  const righe = att.map(([o, i], r) => [r + 1, o.id_cliente, Math.round(o.score * 1e4) / 1e4, o.fascia, S.regole.find(g => g.k === o.per_regole)?.nome || '', S.cluster[o.per_cluster]?.nome || '', motivi(i), o.prodotto, o.comune, o.ricavo ?? null])
-  const ws = XLSX.utils.aoa_to_sheet([testa, ...righe])
-  for (let r = 1; r <= righe.length; r++) {
-    ws[XLSX.utils.encode_cell({ r, c: 2 })].z = '0.0%'
-    const c = ws[XLSX.utils.encode_cell({ r, c: 9 })]; if (c) c.z = '#,##0.00'
-  }
-  ws['!cols'] = [9, 12, 12, 15, 24, 26, 52, 16, 22, 17].map(w => ({ wch: w }))
-  ws['!autofilter'] = { ref: ws['!ref'] }
-  const best = S.R.migliore, rif = S.d.rif instanceof Date ? S.d.rif.toLocaleDateString('it-IT') : String(S.d.rif ?? '')
-  const leg = XLSX.utils.aoa_to_sheet([
-    ['Campo', 'Significato'],
-    ['Score churn', 'Probabilità di churn nei 12 mesi successivi, ricalibrata sul tasso di churn osservato nel parco clienti.'],
-    ['Fascia di rischio', `Regola fissa sul tasso medio di churn (${pct(S.base)}). Alta: score almeno doppio del tasso medio (da ${pct(S.sogliaAlta)}). Media: score tra il tasso medio e il doppio. Bassa: score sotto il tasso medio.`],
-    ['Persona (regole)', 'Gruppo assegnato con le regole di segmentazione.'],
-    ['Gruppo (clustering)', 'Gruppo assegnato dal k-means, con il nome scelto in base ai tratti del gruppo.'],
-    ['Segnali principali', 'Le due variabili che spingono di più lo score del cliente verso l\'alto (regressione logistica).'],
-    ['Modello', `${best.nome}, AUC ${fmt(best.auc, 3)} sul campione di verifica (${S.R.campione ? fmt(S.R.campione.te) + ' clienti estratti dal 30% non usato per l\'addestramento' : '30% dei clienti'}).`],
-    ['Data di riferimento', rif],
-    ['Clienti nel file', String(righe.length)],
-  ])
-  leg['!cols'] = [{ wch: 22 }, { wch: 110 }]
-  const wb = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(wb, ws, 'Score clienti')
-  XLSX.utils.book_append_sheet(wb, leg, 'Legenda')
-  XLSX.writeFile(wb, 'lume_score_clienti_attivi.xlsx', { compression: true, bookSST: true })
-}
+new MutationObserver(() => document.querySelectorAll('main').forEach(m => { m.inert = !$('#lavoro').hidden })).observe($('#lavoro'), { attributeFilter: ['hidden'] })      // durante i calcoli si scorre, ma non si cambia nulla
 
 // ───────────────────────── Lume Index, IPC²: mappa a esagoni con i clienti
 const MIN_CLIENTI = 8, MIN_FAMIGLIE = 20, COMPONENTI = 2.21      // componenti per famiglia: media italiana ISTAT
@@ -1372,8 +680,8 @@ function preparaFamiglie(celle, r, info) {
 const STRATI = [
   ['indice', 'IPC²', 'media dei punteggi, da 0 a 100'],
   ['potenziali', 'Clienti potenziali', 'famiglie residenti non ancora clienti'],
-  ['persi', 'Clienti persi', 'cessati negli ultimi 12 mesi'],
-  ['rischio', 'Clienti a rischio', 'attivi in fascia di rischio alta'],
+  ['persi', 'Clienti persi', 'usciti nella finestra di esito'],
+  ['rischio', 'Clienti a rischio', 'attivi con score almeno doppio del churn medio'],
   ['switch', 'Esposti a concorrenti', 'concorrente entro 1 km e più vicino del punto vendita'],
   ['clienti', 'Clienti attivi', 'numero per esagono'],
 ]
@@ -1404,14 +712,14 @@ function calcolaEsagoni() {
     const [lat, lon] = h3.cellToLatLng(e.c); e.lat = lat; e.lon = lon
   })
   // punteggi: valore / massimo tra le zone con abbastanza clienti x 100
-  const metr = ['persi', 'rischio', 'switch', ...(S.istat ? ['potenziali'] : [])]
+  const metr = ['persi', ...(S.R ? ['rischio'] : []), 'switch', ...(S.istat ? ['potenziali'] : [])]      // senza score la quota a rischio non entra
   const ok = E.filter(e => e.ok)
   const max = Object.fromEntries(metr.map(m => [m, ok.reduce((a, e) => Math.max(a, e[m] ?? 0), 0) || 1]))
   // punteggio 0-100 di ogni quota; l'indice e' la media dei punteggi disponibili nella zona
   ok.forEach(e => {
     e.punti = Object.fromEntries(metr.map(m => [m, e[m] == null ? null : e[m] / max[m] * 100]))
     const v = metr.map(m => e.punti[m]).filter(x => x != null)
-    e.indice = v.length ? ML.mean(v) / 100 : null
+    e.indice = v.length ? BASE.mean(v) / 100 : null
   })
   S.metr = metr; S.max = max
   S.E = E
@@ -1432,7 +740,8 @@ function disegnaMappa() {
     L.control.scale({ imperial: false, position: 'bottomright', maxWidth: 120 }).addTo(mappa)
   }
   Object.values(strati).forEach(l => mappa.removeLayer(l)); strati = {}
-  $('#layers').innerHTML = STRATI.map(([k, t, s]) => `<button type="button" data-k="${k}" aria-pressed="${k === layerSel}" ${k === 'potenziali' && !S.istat ? 'disabled' : ''}><span>${t}</span>${k === 'potenziali' && !S.istat ? '<small> · famiglie non disponibili</small>' : ''}</button>`).join('')
+  const manca = k => k === 'potenziali' && !S.istat ? 'famiglie non disponibili' : k === 'rischio' && !S.R ? 'score non disponibile' : ''
+  $('#layers').innerHTML = STRATI.map(([k, t, s]) => `<button type="button" data-k="${k}" aria-pressed="${k === layerSel}" ${manca(k) ? 'disabled' : ''}><span>${t}</span>${manca(k) ? `<small> · ${manca(k)}</small>` : ''}</button>`).join('')
   document.querySelectorAll('#layers button').forEach(b => b.onclick = () => { layerSel = b.dataset.k; disegnaMappa() })
   const [, tit, sott] = STRATI.find(s => s[0] === layerSel)
   $('#mt-t').textContent = tit; $('#mt-s').textContent = sott
@@ -1441,7 +750,7 @@ function disegnaMappa() {
   const val = e => layerSel === 'indice' ? e.indice : e[layerSel]
   const valide = S.E.filter(e => (layerSel === 'potenziali' ? e.fam >= MIN_FAMIGLIE : layerSel === 'clienti' ? e.attivi > 0 : e.ok) && val(e) != null)
   const v = valide.map(val).sort((a, b) => a - b)
-  const soglie = [...new Set([1, 2, 3, 4, 5].map(i => ML.quantile(v, i / 6)))].filter(x => !isNaN(x))
+  const soglie = [...new Set([1, 2, 3, 4, 5].map(i => BASE.quantile(v, i / 6)))].filter(x => !isNaN(x))
   const nCl = soglie.length + 1
   const colori = [...Array(nCl).keys()].map(i => TEAL[nCl === 1 ? 5 : Math.round(i * 5 / (nCl - 1))])
   const classe = x => { let i = 0; while (i < soglie.length && x > soglie[i]) i++; return i }
@@ -1485,14 +794,15 @@ function disegnaMappa() {
 }
 // spiegazione come nelle slide: sequenza dei ragionamenti ed esempio con la prima zona
 const LS = window.LumeSchema, QUOTE = ['potenziali', 'persi', 'rischio', 'switch'], pct1 = v => pct(v, 1).replace(',0%', '%')
+const finestra = () => { const D = S.etl?.definizioni; return !D || D.modo === 'cessazione' ? `in ${D?.esito || 12} mesi` : D.modo === 'inattivita' ? `da ${D.soglia} giorni` : '' }
 const passo = () => S.istat && S.istat.risoluzione < 10 ? 'cella per cella' : 'isolato per isolato'
 function disegnaSequenza() {
   const km2 = S.d ? h3.getHexagonAreaAvg(RES, 'km2') : .74, n = S.metr ? S.metr.length : 4
   LS.sequenza($('#seq'), [
     { c: 'grigio', domanda: 'Quali zone confronto?', perche: 'Esagoni uguali: ogni cliente va nel suo', calcolo: `${fmt(km2, km2 < 10 ? 1 : 0)} km² l'uno, con almeno ${MIN_CLIENTI} clienti per zona. Gli esagoni sono più grandi, 5 o 36 km², se i clienti sono sparsi`, fonte: 'Griglia H3, file clienti: posizione' },
     { c: 'teal', domanda: 'Quanti clienti potenziali?', perche: 'Conto le famiglie non ancora clienti', calcolo: `(famiglie − clienti attivi) ÷ famiglie, ${passo()}`, fonte: S.famDemo ? 'Famiglie simulate per la demo' : S.d && !S.istat ? 'Famiglie non disponibili: la quota non entra nell\'IPC²' : S.istat?.risoluzione === 10 ? 'Famiglie ISTAT, numeri civici ANNCSU' : 'Censimento 2021 (Eurostat, JRC), componenti per famiglia ISTAT' },
-    { c: 'oliva', domanda: 'Quanti clienti persi?', perche: 'Guardo il churn già avvenuto', calcolo: 'cessati in 12 mesi ÷ (attivi + cessati)', fonte: 'File clienti: data di cessazione' },
-    { c: 'magenta', domanda: 'Quanti attivi a rischio?', perche: 'Guardo il churn atteso nei prossimi 12 mesi', calcolo: 'attivi in fascia alta ÷ attivi: score almeno doppio del tasso medio di churn', fonte: 'Score di Lume AntiChurn' },
+    { c: 'oliva', domanda: 'Quanti clienti persi?', perche: 'Guardo il churn già avvenuto', calcolo: `usciti ${finestra()} ÷ (attivi + usciti)`, fonte: 'File clienti: data di uscita' },
+    { c: 'magenta', domanda: 'Quanti attivi a rischio?', perche: 'Guardo il churn atteso', calcolo: 'attivi con score almeno doppio del churn medio ÷ attivi', fonte: 'Score di Lume AntiChurn' },
     { c: 'viola', domanda: 'Quanti esposti ai concorrenti?', perche: 'Per ogni cliente attivo confronto due distanze: dal concorrente e da te', calcolo: LS.strada({ a: 1.2, b: .6, casa: 'cliente', tu: 'tuo negozio', sopra: ['1,2 km', '600 m'] }) + 'entro 1 km e più vicino di te: cliente <b>esposto</b><br>quota = esposti ÷ attivi', fonte: 'File clienti: punti vendita e concorrenti' },
     { c: 'accento', domanda: 'Quanto vale la zona?', perche: 'La confronto con la quota più alta', calcolo: `punteggio = quota ÷ quota massima × 100<br>IPC² = media dei ${n} punteggi`, fonte: 'Nessun dato nuovo' },
     { c: 'oro', domanda: 'Dove intervenire?', perche: 'Prima le zone con l\'IPC² più alto', calcolo: 'potenziali da conquistare, persi da recuperare, a rischio da trattenere', fonte: 'Calcolo nel browser: i dati dei clienti non escono' },
@@ -1503,8 +813,8 @@ function disegnaEsempio() {
   const M = QUOTE.filter(m => S.metr.includes(m) && e.punti[m] != null), n = e.attivi + e.cessati, qui = esc(e.comune)
   const voci = {
     potenziali: { c: 'teal', domanda: 'Quanti clienti potenziali?', dettaglio: `${fmt(e.fam)} famiglie, ${fmt(e.attivi)} clienti attivi: tolti ${passo()}, restano ${fmt(e.residuo)} famiglie` },
-    persi: { c: 'oliva', domanda: 'Quanti clienti persi?', dettaglio: `${fmt(e.cessati)} cessati in 12 mesi su ${fmt(n)} clienti: ${fmt(e.attivi)} attivi più ${fmt(e.cessati)} cessati` },
-    rischio: { c: 'magenta', domanda: 'Quanti attivi a rischio?', dettaglio: `${fmt(e.alti)} in fascia alta su ${fmt(e.attivi)} attivi` },
+    persi: { c: 'oliva', domanda: 'Quanti clienti persi?', dettaglio: `${fmt(e.cessati)} usciti ${finestra()} su ${fmt(n)} clienti: ${fmt(e.attivi)} attivi più ${fmt(e.cessati)} usciti` },
+    rischio: { c: 'magenta', domanda: 'Quanti attivi a rischio?', dettaglio: `${fmt(e.alti)} con score almeno doppio del churn medio su ${fmt(e.attivi)} attivi` },
     switch: { c: 'viola', domanda: 'Quanti esposti ai concorrenti?', dettaglio: `${fmt(e.sw)} su ${fmt(e.attivi)}: concorrente entro 1 km e più vicino del tuo punto vendita` },
   }
   $('#es-tit').textContent = `Esempio: la prima zona, a ${e.comune}`
@@ -1534,17 +844,17 @@ function disegnaTop5() {
 }
 function popup(e) {
   const r = (l, v) => `${l}: <b>${v}</b><br>`
-  const vicini = (lista, k) => { if (!lista.length) return '—'; const v = ML.piuVicino(e.lat, e.lon, lista); return `${esc(lista[v.idx][k])} a ${fmt(v.km, 1)} km` }
+  const vicini = (lista, k) => { if (!lista.length) return '—'; const v = BASE.piuVicino(e.lat, e.lon, lista); return `${esc(lista[v.idx][k])} a ${fmt(v.km, 1)} km` }
   return `<b>${esc(e.comune || 'Zona senza clienti')}</b><br><span style="font-family:var(--mono);font-size:11px;color:#8C867D">${e.c}</span><br>` +
     (e.indice != null ? r('IPC²', fmt(e.indice * 100)) : '') +
-    r('Clienti attivi', fmt(e.attivi)) + r('Cessati 12 mesi', `${fmt(e.cessati)} (${pct(e.persi, 0)})`) +
-    r('A rischio alto', `${fmt(e.alti)} (${pct(e.rischio, 0)})`) + r('Esposti a concorrenti', `${fmt(e.sw)} (${pct(e.switch, 0)})`) +
+    r('Clienti attivi', fmt(e.attivi)) + r('Usciti ' + finestra(), `${fmt(e.cessati)} (${pct(e.persi, 0)})`) +
+    r('A rischio', `${fmt(e.alti)} (${pct(e.rischio, 0)})`) + r('Esposti a concorrenti', `${fmt(e.sw)} (${pct(e.switch, 0)})`) +
     (e.fam != null ? r('Famiglie stimate', fmt(e.fam)) + r('Famiglie non ancora clienti', `${fmt(e.residuo)} (${pct(e.potenziali, 0)})`) : '') +
     r('Punto vendita più vicino', vicini(S.d.pv, 'nome')) + r('Concorrente più vicino', vicini(S.d.co, 'marchio')) +
     `<a href="https://www.google.com/maps?q=${e.lat.toFixed(5)},${e.lon.toFixed(5)}" target="_blank" rel="noopener">Apri in Google Maps</a>`
 }
 $('#favo').innerHTML = LS.alveare()
-apri()
 </script>
+<script src="js/antichurn.js"></script>
 </body>
 </html>
