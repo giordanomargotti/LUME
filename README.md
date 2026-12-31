@@ -28,6 +28,12 @@ Quattro passaggi apribili nella stessa pagina, uno alla volta. Il metodo è quel
 
 Interfaccia ed esportazioni in `js/antichurn.js` e `css/antichurn.css`. File Excel: report ETL (tabelle, correzioni, dizionario, analisi, dataset), score per cliente (motivi, gruppi, regole), lista contatti (esclusi, schede, istruzioni del test).
 
+## Sezione riservata
+Una terza voce del menu compare solo in un account. Il contenuto sta in `dati/vademecum.bin`, cifrato (AES-256-GCM): la chiave si ricava da un segreto e dall'email dell'account, quindi il file pubblico non si legge.
+- `js/vademecum.js`, `css/vademecum.css` · apertura e impaginazione, senza testi
+- `strumenti/cifra_vademecum.mjs` · cifra e decifra il contenuto; testo in chiaro e segreto restano fuori dal repository
+- attivazione: `app.html#attiva=<segreto>` una volta, con l'account giusto; il segreto si salva nell'account e la voce compare su ogni dispositivo
+
 ## IPC²
 Esagoni H3 da 0,7 km² (5 o 36 se i clienti sono sparsi) con almeno 8 clienti. Quattro quote, ognuna in punteggio 0-100 (quota ÷ quota massima):
 - potenziali: (famiglie − clienti attivi) ÷ famiglie, cella per cella;

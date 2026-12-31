@@ -1,0 +1,54 @@
+/* Sezione riservata: capitoli e righe apribili. Usa i passaggi, le schede e i colori di antichurn.css */
+#vista-vademecum .passi { padding-top: clamp(28px, 4vw, 56px); }
+#vista-vademecum .passi-testa { margin-bottom: 10px; }
+#v-esito { margin-bottom: clamp(20px, 3vw, 30px); }
+#v-cerca { font: 500 var(--t-s)/1.3 var(--sans); color: var(--ink); background: var(--white); border: 1px solid var(--ink-3); border-radius: 0; padding: 10px 12px; width: min(100%, 320px); appearance: none; -webkit-appearance: none; }
+#v-cerca::-webkit-search-cancel-button { -webkit-appearance: none; width: 14px; height: 14px; cursor: pointer; background: linear-gradient(45deg, transparent 45%, var(--ink-2) 45% 55%, transparent 55%), linear-gradient(-45deg, transparent 45%, var(--ink-2) 45% 55%, transparent 55%); }
+#v-cerca::placeholder { color: var(--ink-3); opacity: 1; } #v-cerca:hover { border-color: var(--ink); }
+#vista-vademecum .hex polygon { stroke: var(--ink); } #vista-vademecum .hex text { fill: var(--ink); }
+#vista-vademecum .passo[open] .hex polygon { fill: var(--accent); stroke: var(--accent); } #vista-vademecum .passo[open] .hex text { fill: var(--white); }
+.gruppo h3 { font-size: var(--t-m); font-weight: 600; letter-spacing: -0.01em; padding-bottom: 9px; border-bottom: 1px solid var(--ink); }
+.voce { border-bottom: 1px solid var(--line); }
+.voce > summary { list-style: none; cursor: pointer; display: grid; grid-template-columns: minmax(0, 18rem) minmax(0, 1fr) 20px; gap: 1px 20px; align-items: baseline; padding: 11px 0; font-size: var(--t-s); line-height: 1.4; }
+.voce > summary::-webkit-details-marker { display: none; }
+.voce > summary::after { content: '+'; grid-column: 3; grid-row: 1; font: 400 1.125rem/1 var(--mono); color: var(--ink-3); text-align: center; }
+.voce[open] > summary::after { content: '−'; } .voce > summary:hover .n { color: var(--accent); }
+.voce .n { font-size: 1.0625rem; font-weight: 500; letter-spacing: -0.01em; } .voce[open] .n { font-weight: 600; } .voce .c { color: var(--ink-2); }
+.voce .scheda { max-width: 62rem; padding: 6px 0 30px; gap: 14px 20px; } .voce .scheda dd { min-width: 0; }
+.voce .scheda .largo { grid-column: 2; }
+.voce .scheda .formula { font-weight: 500; }
+.voce .scheda ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.voce .scheda li { position: relative; padding-left: 18px; }
+.voce .scheda li::before { content: ''; position: absolute; left: 1px; top: .56em; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
+.voce .scheda li:not(:last-child)::after { content: ''; position: absolute; left: 3.5px; top: 1.25em; bottom: -.72em; border-left: 1px solid #E3B79F; }
+.voce code { font-family: var(--mono); font-size: .86em; } .voce sup { font-size: .72em; line-height: 0; }
+.voce a, .voce .scheda dd a { color: var(--ink); text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.schema svg { display: block; width: 100%; max-width: 420px; height: auto; }
+.schema text { font-family: var(--sans); font-size: 12px; fill: var(--ink); } .schema .p { font-size: 11px; fill: var(--ink-2); } .schema .g { font-weight: 600; } .schema .e { font-size: 11px; fill: var(--accent); }
+.schema .b { fill: var(--white); font-weight: 600; } .schema .s { font-size: 10px; } .schema .o { paint-order: stroke; stroke: var(--cream); stroke-width: 4px; }
+.codice { position: relative; background: var(--cream); }
+.codice pre { margin: 0; padding: 13px 16px; overflow-x: auto; font-size: .875rem; line-height: 1.6; }
+.codice code { font-size: inherit; white-space: pre; }
+.codice button { position: absolute; top: 0; right: 0; background: var(--cream); border: 0; padding: 9px 12px; font: 400 var(--t-xs)/1 var(--mono); color: var(--ink-2); cursor: pointer; } .codice button:hover { color: var(--accent); }
+.tab-v table { border-collapse: collapse; width: 100%; font-size: var(--t-s); line-height: 1.45; }
+.tab-v th, .tab-v td { text-align: left; vertical-align: top; padding: 8px 18px 8px 0; border-bottom: 1px solid var(--line); } .tab-v th { font-weight: 500; color: var(--ink-2); } .tab-v td:first-child { font-weight: 500; }
+.tab-v th:last-child, .tab-v td:last-child { padding-right: 0; }
+.tab-v.numeri { max-width: 34rem; } .tab-v.numeri td, .tab-v.numeri th { font-variant-numeric: tabular-nums; } .tab-v.numeri td:not(:first-child), .tab-v.numeri th:not(:first-child) { text-align: right; }
+.spunte { list-style: none; margin: 0; padding: 12px 0 0; display: grid; gap: 8px; font-size: var(--t-s); }
+.spunte li { padding-left: 24px; position: relative; } .spunte li::before { content: ''; position: absolute; left: 2px; top: .22em; width: 13px; height: 13px; border: 1.5px solid var(--accent); }
+#v-fine { margin-top: 34px; } #v-fine code { font-family: var(--mono); font-size: .86em; color: var(--ink); } #v-fine .dopo { line-height: 1.75; max-width: 62rem; }
+#vista-vademecum.cerca .passo::before { display: none; } #vista-vademecum.cerca .passo > summary { cursor: default; } #vista-vademecum.cerca .passo > summary::after { content: ''; }
+.avviso { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1200; background: var(--night); color: var(--white); padding: 12px 18px; font-size: var(--t-s); width: max-content; max-width: calc(100vw - 40px); }
+@media (max-width: 760px) {
+  #v-cerca { width: 100%; font-size: 16px; }
+  .voce > summary { grid-template-columns: minmax(0, 1fr) 20px; gap: 1px 12px; } .voce > summary::after { grid-column: 2; grid-row: 1; } .voce .c { grid-column: 1; }
+  .voce .scheda { grid-template-columns: minmax(0, 1fr); gap: 2px; } .voce .scheda dd { margin-bottom: 13px; } .voce .scheda .largo { grid-column: 1; }
+  .codice pre { padding: 13px 12px; font-size: .8125rem; } .codice button { top: -30px; padding: 9px 0; background: none; }      /* sulla riga dell'etichetta, così non copre il codice */
+  /* tabelle con molto testo: ogni riga diventa un blocco */
+  .impila table, .impila tbody, .impila tr, .impila td { display: block; } .impila thead { display: none; }
+  .impila tr { padding: 10px 0; border-bottom: 1px solid var(--line); } .impila td, .impila td:last-child { border: 0; padding: 1px 0; }
+  .impila td[data-l]::before { content: attr(data-l) ': '; color: var(--ink-2); }
+}
+/* tre voci in testata: su telefono resta il simbolo, senza la scritta */
+@media (max-width: 620px) { .aree.tre { gap: 4px; } .aree.tre a { padding-inline: 10px; font-size: 0.9375rem; } .top-inner:has(.aree.tre) { gap: 10px; } .top-inner:has(.aree.tre) .brand b { display: none; } }
+@media (max-width: 380px) { .aree.tre a { padding-inline: 7px; font-size: 0.875rem; } }

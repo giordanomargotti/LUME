@@ -20,6 +20,7 @@
 <script src="js/lume-analisi.js"></script>
 <script src="js/lume-insight.js"></script>
 <script src="js/lume-demo.js"></script>
+<script src="js/vademecum.js"></script>
 <link rel="stylesheet" href="css/lume-schema.css">
 <style>
   /* Stile honeycomb: fondo bianco, una famiglia sans, filetti sottili su 12 colonne,
@@ -268,6 +269,7 @@
   @keyframes gira { to { transform: rotate(360deg); } }
 </style>
 <link rel="stylesheet" href="css/antichurn.css">
+<link rel="stylesheet" href="css/vademecum.css">
 </head>
 <body>
 
@@ -521,6 +523,7 @@ const sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
 sb.auth.getSession().then(({ data }) => {
   if (!data.session) { location.href = 'index.html'; return }
   document.getElementById('utente').textContent = data.session.user.email
+  LumeVademecum.avvia(sb, data.session.user)      // sezione riservata: compare solo nell'account per cui è cifrata
 })
 document.getElementById('esci').onclick = async () => { await sb.auth.signOut(); location.href = 'index.html' }
 
@@ -545,13 +548,14 @@ const S = {}   // stato dell'analisi
 const VISTE = { antichurn: 'Lume AntiChurn', index: 'Lume Index', ipc: 'Lume Index · IPC', ipc2: 'Lume Index · IPC²', ism: 'Lume Index · ISM' }
 const PAGINE = { ipc: ['apertura.html', 'IPC: dove aprire un punto vendita'], ism: ['bnb.html', 'ISM: affitti brevi e B&B'] }
 const SEZIONI = ['etl', 'clustering', 'score', 'insight'], PRIMA = { variabili: 'etl', personas: 'clustering', scoring: 'score' }   // i vecchi indirizzi portano ai passaggi nuovi
+const AREA = { antichurn: 'antichurn', vademecum: 'vademecum' }      // le altre viste stanno in Lume Index
 let vista = null
 function apri() {
-  const h = PRIMA[location.hash.slice(1)] || location.hash.slice(1), sez = SEZIONI.includes(h) ? h : null, nuova = sez ? 'antichurn' : VISTE[h] ? h : 'antichurn'
+  const h = PRIMA[location.hash.slice(1)] || location.hash.slice(1), sez = SEZIONI.includes(h) ? h : null, cap = VISTE.vademecum && h.startsWith('v-') ? h : null, nuova = sez ? 'antichurn' : cap ? 'vademecum' : VISTE[h] ? h : 'antichurn'
   if (nuova !== vista) {
     vista = nuova
     for (const v in VISTE) $('#vista-' + v).hidden = v !== vista
-    const area = vista === 'antichurn' ? 'antichurn' : 'index', posto = $('#posto-' + vista)
+    const area = AREA[vista] || 'index', posto = $('#posto-' + vista)
     document.querySelectorAll('#aree a').forEach(a => a.dataset.area === area ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
     document.querySelectorAll('.sottomenu nav').forEach(n => { n.hidden = n.dataset.menu !== area })
     document.querySelectorAll('.sottomenu a').forEach(a => a.getAttribute('href') === '#' + vista ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'))
@@ -560,24 +564,25 @@ function apri() {
       const f = document.createElement('iframe'); f.className = 'cornice'; [f.src, f.title] = PAGINE[vista]; $('#vista-' + vista).append(f)
     }
     document.body.classList.toggle('fissa', !!PAGINE[vista]); document.title = VISTE[vista]
-    if (!sez) window.scrollTo({ top: 0, behavior: 'instant' })
+    if (!sez && !cap) window.scrollTo({ top: 0, behavior: 'instant' })
     if (vista === 'antichurn') document.querySelectorAll('#vista-antichurn canvas').forEach(c => Chart.getChart(c)?.resize())
     mostraDemo(); if (vista === 'ipc2') mostraMappa()
-  } else if (!sez) window.scrollTo({ top: 0 })
+  } else if (!sez && !cap) window.scrollTo({ top: 0 })
   if (sez) { apriPasso(sez); cima(sez) }
+  if (cap) LumeVademecum.capitolo(cap)
   segnaSezione()
 }
-// nel menu di AntiChurn si accende il passaggio aperto, quando si vede
+// nel menu di AntiChurn e del vademecum si accende il passaggio aperto, quando si vede
 let segnata = null
 function segnaSezione() {
-  if (vista !== 'antichurn') return
-  const p = document.querySelector('.passo[open]'), r = p?.getBoundingClientRect(), ora = r && r.top < innerHeight * .6 && r.bottom > $('#testata').offsetHeight + 40 ? p.id : null
-  document.querySelectorAll('[data-menu="antichurn"] a').forEach(a => a.getAttribute('href') === '#' + ora ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))
-  if (ora !== segnata) { segnata = ora; const n = $('[data-menu="antichurn"]'), a = n.querySelector('[aria-current]'); if (a && n.scrollWidth > n.clientWidth) n.scrollTo({ left: a.offsetLeft - n.offsetLeft - 60, behavior: 'smooth' }) }      // su telefono il menu scorre fino alla voce accesa
+  if (vista !== 'antichurn' && vista !== 'vademecum') return
+  const menu = `[data-menu="${vista}"]`, p = document.querySelector(`#vista-${vista} .passo[open]`), r = p?.getBoundingClientRect(), ora = r && r.top < innerHeight * .6 && r.bottom > $('#testata').offsetHeight + 40 ? p.id : null
+  document.querySelectorAll(menu + ' a').forEach(a => a.getAttribute('href') === '#' + ora ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'))
+  if (ora !== segnata) { segnata = ora; const n = $(menu), a = n.querySelector('[aria-current]'); if (a && n.scrollWidth > n.clientWidth) n.scrollTo({ left: a.offsetLeft - n.offsetLeft - 60, behavior: 'smooth' }) }      // su telefono il menu scorre fino alla voce accesa
 }
 window.addEventListener('scroll', () => requestAnimationFrame(segnaSezione), { passive: true })
 window.addEventListener('hashchange', apri)
-document.querySelectorAll('#testata a').forEach(a => a.addEventListener('click', () => { if (a.getAttribute('href') === location.hash) apri() }))
+$('#testata').addEventListener('click', e => { const a = e.target.closest('a'); if (a && a.getAttribute('href') === location.hash) apri() })
 new ResizeObserver(() => document.documentElement.style.setProperty('--testa', $('#testata').offsetHeight + 'px')).observe($('#testata'))
 
 // ───────────────────────── apertura: omini e punto di pareggio (esempi fissi)
