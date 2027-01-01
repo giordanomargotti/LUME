@@ -127,6 +127,30 @@
   .tappe-pareggio b { font-size: var(--t-l); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
   .tappe-pareggio b.neg { color: var(--accent); }
   .nums.due { grid-template-columns: 1fr 1fr; margin-top: clamp(40px, 5vw, 64px); }
+  /* conto del margine salvato: due moltiplicazioni in riga, in colonna sul telefono */
+  .blocco .head p b { color: var(--ink); font-weight: 600; }
+  #margine h2 { font-size: clamp(2rem, 3.9vw, 3.1rem); }
+  .conto { display: grid; grid-template-columns: 320fr 64fr 280fr 64fr 320fr 64fr 552fr; }
+  .conto + .conto { margin-top: clamp(28px, 3vw, 40px); }
+  .conto > div { border-top: 1px solid var(--ink); padding-top: 14px; min-width: 0; }
+  .conto i { font-style: normal; text-align: center; font-size: 1.375rem; line-height: 1; color: var(--ink-2); padding-top: 24px; }
+  .conto b { display: block; font-size: clamp(1.625rem, 0.7rem + 1.9vw, 2.5rem); font-weight: 600; letter-spacing: -0.03em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .conto span { display: block; margin-top: 10px; font-size: var(--t-s); line-height: 1.4; color: var(--ink-2); }
+  .conto .tot b { font-size: clamp(1.75rem, 0.7rem + 2.5vw, 3rem); }
+  .conto .rischio { border-color: var(--accent); } .conto .rischio b { color: var(--accent); }
+  .conto .salvato { border-color: #2E6B63; } .conto .salvato b { color: #2E6B63; }
+  .conto + .fonte { margin-top: clamp(24px, 2.4vw, 32px); }
+  @media (max-width: 860px) {
+    #margine h2 { font-size: clamp(2rem, 5.1vw, 2.75rem); }
+    .conto { grid-template-columns: 24px 7.75rem minmax(0, 1fr); align-items: baseline; row-gap: 12px; }
+    .conto > div { display: contents; }
+    .conto i { grid-column: 1; text-align: left; padding: 0; }
+    .conto b { grid-column: 2; font-size: 1.5rem; }
+    .conto span { grid-column: 3; margin: 0; padding-left: 10px; }
+    .conto .tot b { font-size: 1.75rem; }
+    .conto::after { content: ''; grid-column: 1 / -1; grid-row: 4; border-top: 1px solid currentColor; }
+    .conto .uguale, .conto .tot b, .conto .tot span { grid-row: 5; }
+  }
   @media (max-width: 860px) { .pareggio { grid-template-columns: 1fr; } .omini-leg { grid-template-columns: 1fr; } }
   .hero-text { grid-column: 1 / span 8; margin-top: clamp(28px, 4vw, 48px); font-size: clamp(1.125rem, 0.8rem + 1.1vw, 1.5rem); line-height: 1.4; letter-spacing: -0.01em; color: var(--ink-2); max-width: 52ch; }
   .hero-text b { color: var(--ink); font-weight: 600; }
@@ -338,6 +362,26 @@
       </div>
       <p class="fonte">Fonti: Kotler, P. &amp; Keller, K. L. (2016). Marketing Management, 15ª ed. Pearson · Reichheld, F. F. &amp; Sasser, W. E. (1990). Zero Defections: Quality Comes to Services. Harvard Business Review, 68(5), 105–111.</p>
     </div>
+  </section>
+
+  <section class="wrap blocco" id="margine">
+    <div class="grid head">
+      <h2>Su 80.000 clienti luce e gas, il&nbsp;margine salvato vale 56.000&nbsp;€ l'anno</h2>
+      <p><b>Il conto si fa prima di partire:</b> quanti clienti escono in un anno, quanto margine porta via ognuno, quanta parte di quelle uscite finisce in lista e quanta se ne trattiene con il contatto. Ogni numero viene poi sostituito da quello reale nel backtest sui dati storici.</p>
+    </div>
+    <div class="conto">
+      <div><b>80.000</b><span>clienti luce e gas</span></div><i>×</i>
+      <div><b>10%</b><span>churn annuo</span></div><i>×</i>
+      <div><b>100 €</b><span>margine annuo per cliente</span></div><i class="uguale">=</i>
+      <div class="tot rischio"><b>800.000 €</b><span>margine a rischio ogni anno</span></div>
+    </div>
+    <div class="conto">
+      <div class="rischio"><b>800.000 €</b><span>margine a rischio</span></div><i>×</i>
+      <div><b>70%</b><span>delle uscite intercettate dalla lista degli score</span></div><i>×</i>
+      <div><b>10%</b><span>trattenuti grazie al contatto</span></div><i class="uguale">=</i>
+      <div class="tot salvato"><b>56.000 €</b><span>margine salvato ogni anno, 560 clienti trattenuti</span></div>
+    </div>
+    <p class="fonte">8.000 uscite attese nell'anno · 5.600 churner individuati, il 70%, dentro una lista di 16.000 contatti, il 20% del parco clienti<br>5.600 × 10% trattenuti = 560 clienti × 100&nbsp;€ = 56.000&nbsp;€ · 3,50&nbsp;€ di margine salvato per ogni cliente contattato</p>
   </section>
 
   <section class="flusso" id="analisi">
