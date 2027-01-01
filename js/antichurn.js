@@ -37,7 +37,7 @@ passi.forEach(p => {
 const passoFatto = (id, testo) => { const p = $('#' + id); p.classList.add('fatto'); p.classList.remove('attivo'); $(`#${id}-esito`).innerHTML = testo }
 function svuotaPassi(da) {
   SEZIONI.slice(SEZIONI.indexOf(da)).forEach(id => { const p = $('#' + id); p.classList.remove('fatto', 'attivo'); $(`#${id}-corpo`).hidden = true; $(`#${id}-esito`).textContent = p.dataset.testo; const v = $(`#${id}-vuoto`); if (v) { v.hidden = false; v.innerHTML = 'Disponibile dopo il <a href="#etl">caricamento dei dati</a>.' } })
-  if (da === 'etl') $('#etl').classList.add('attivo')
+  if (da === 'etl') { $('#etl').classList.add('attivo'); disegnaEsprime(null) }
 }
 
 // ───────────────────────── settore e caricamento
@@ -45,11 +45,11 @@ $('#settore').innerHTML = Object.entries(SETTORI).map(([k, s]) => `<option value
 const mostraDemo = () => { $('#demo').hidden = S.settore === 'altro' && vista !== 'ipc2' }      // per «altro settore» non c'è una demo; in IPC² si usa quella di energia
 $('#settore').onchange = async e => {
   S.settore = e.target.value; S.settoreScelto = true; mostraDemo()
-  if (!S.etl) return
+  if (!S.etl) return disegnaEsprime(null)
   if (S.demo && S.settore !== 'altro') return caricaDemo()                     // con i dati demo si passa alla demo del settore
   const prima = S.etl.definizioni.modo, dopo = ETL.costruisci(S.P, { ...S.scelte, settore: S.settore })
   if (dopo.ok && dopo.definizioni.modo !== prima) return esegui()
-  S.etl.settore = S.settore; if (S.X) { insight(); disegnaInsight() }
+  S.etl.settore = S.settore; disegnaEsprime(S.etl); if (S.X) { insight(); disegnaInsight() }
 }
 const nomeFile = f => f.name || f
 async function leggiFile(files, aggiungi) {
@@ -187,8 +187,18 @@ function disegnaEtl() {
   numeri('#etl-nums', [[fmt(E.N), 'Clienti', `da ${quanti(E.imbuto[0][1], 'riga', 'righe')}`], [usate.length, 'Variabili utilizzabili', `da ${fmt(colonne)} colonne`], [fmt(corr), 'Valori corretti', dove ? `in ${quanti(dove, 'colonna', 'colonne')}` : ''], [pct(S.base), 'Churn', `${fmt(S.var.usciti)} · ${definizioneChurn(D)}`, true]])
   pannello('p-dati', `${quanti(S.P.tabelle.length, 'tabella', 'tabelle')}${E.haDate ? ` · T ${ETL.itData(E.T)}` : ''}`, b => disegnaDati(b))
   pannello('p-pulizia', `${fmt(E.imbuto[0][1] - E.N)} righe tolte · ${fmt(corr)} valori corretti`, b => disegnaPulizia(b))
+  disegnaEsprime(E)
   pannello('p-variabili', `${usate.filter(X => X.a.iv >= AN.SOGLIE.ivMin).length} legate al churn`, b => disegnaVariabili(b))
   const mercato = E.prodotti.length && E.mercato.length; $('#p-prezzi').hidden = !mercato; if (mercato) pannello('p-prezzi', `${new Set(E.mercato.map(m => m.marchio)).size} concorrenti`, b => disegnaPrezzi(b))
+}
+// variabili che esprimono comportamento e preferenze di cliente: accanto al caricamento gli esempi del settore, con i dati quelle trovate e che cosa manca
+function disegnaEsprime(E) {
+  const p = $('#p-comportamento'), es = SETTORI[S.settore].esempi, T = E ? E.variabili : [], V = T.filter(X => X.uso === 'usa').sort((a, b) => b.a.iv - a.a.iv); let n = 0, m = 0
+  const blocco = (k, t) => { const si = V.filter(X => LumeEsprime(X) === k), no = es[k].filter(([, re]) => !T.some(X => re.test(LumeTraccia(X)))); n += si.length; m += no.length; return `<div><p class="riga-titolo">${t}</p><div class="pastiglie">${si.map(X => `<span class="si">${esc(X.l)}</span>`).join('')}${no.map(([l]) => `<span>${l}</span>`).join('')}</div></div>` }
+  const corpo = `<div class="due">${blocco('comportamento', 'Comportamento: che cosa fa')}${blocco('preferenze', 'Preferenze: che cosa sceglie')}</div>`
+  p.querySelector('.dentro').innerHTML = corpo + `<p class="dopo">${!E ? `Esempi: ${esc(SETTORI[S.settore].nome)}.` : m ? 'In nero quelle nei tuoi dati. Le altre sono esempi da aggiungere.' : 'Tutte nei tuoi dati.'}</p>`
+  p.querySelector('.info').textContent = E ? n : ''
+  $(E ? '#p-variabili' : '#etl-chiedi').before(p)
 }
 const CONTENUTO = { attributi: 'dati del cliente', movimenti: 'più righe per cliente', punti: 'punti vendita', concorrenti: 'concorrenti', prodotti: 'listino', prezzi: 'prezzi dei concorrenti' }
 function disegnaDati(box) {

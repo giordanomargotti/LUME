@@ -1,5 +1,6 @@
 /* Lume — settori. Per ognuno: come si definisce il churn, le parole che lo fanno riconoscere nei file, i nomi di
-   colonna usati solo li', le azioni di retention per ogni segnale. Un settore o un'azione nuovi si aggiungono qui.
+   colonna usati solo li', gli esempi di variabili che esprimono comportamento e preferenze di cliente, le azioni di
+   retention per ogni segnale. Un settore o un'azione nuovi si aggiungono qui.
    Le azioni partono dalla tabella dei segnali del metodo di customer retention management; gli studi sono citati
    con il settore in cui sono stati misurati: fuori da quel settore sono ipotesi da verificare con un test. */
 (function (root) {
@@ -25,6 +26,43 @@
       parole: /\b(subscriptions?|abbonament\w*|mrr|arr|seats|postazioni|login|trial|licenz\w*|sessioni|sessions|workspace|palestra|ingressi|account)\b/g },
     altro: { nome: 'Altro settore', churn: 'cessazione' },
   }
+
+  // ── variabili che esprimono comportamento e preferenze di cliente: esempi per settore.
+  //    La seconda voce riconosce l'esempio fra le variabili gia' presenti nei dati (ruolo, segnale, chiave, nome)
+  const PAGA = ['Metodo di pagamento', /metodo_pagamento/], RITARDI = ['Ritardi di pagamento', /insoluti|solleciti|ritard/], ASSIST = ['Ticket e reclami', /ticket|reclami/], DIGI = ['Accessi all’app', /area_web|digitale/]
+  const esempi = {
+    energia: [[['Andamento dei consumi', /var_consumo|calo/], ASSIST, ['Cambi di offerta', /cambi_prodotto/], RITARDI, ['Accessi all’area clienti', /area_web/], ['Autoletture inviate', /autolettur/]],
+      [['Prezzo fisso o variabile', /prezzo_variabile/], ['Luce, gas o entrambi', /^prodotto /], ['Bolletta digitale o cartacea', /fattura_digitale/], ['Addebito automatico o bollettino', /metodo_pagamento/], ['Canale scelto per il contratto', /^canale /], ['Energia da fonti rinnovabili', /verde|rinnovabil|green/]]],
+    telco: [[['Andamento del traffico', /calo|traffico/], ['Chiamate all’assistenza', /ticket|reclami/], ['Cambi di piano', /cambi_prodotto/], RITARDI, DIGI],
+      [['Fisso, mobile o entrambi', /^prodotto /], ['Contratto mensile o con vincolo', /vincolo/], ['Servizi aggiuntivi scelti', /assistenza|streaming|protection|security/], PAGA, ['Fattura digitale', /fattura_digitale/], ['Canale di acquisto', /^canale /]]],
+    retail: [[['Acquisti in 12 mesi', /_n12/], ['Giorni dall’ultimo acquisto', /_ultimo|giorni_ultimo/], ['Andamento della spesa', /_andamento|calo/], ['Scontrino medio', /_medio/], ['Reparti frequentati', /_varieta/], ['Uso dell’app', /area_web|digitale/]],
+      [['Reparto preferito', /reparto/], ['Punto vendita preferito', /punto ?vendita|negozio/], ['Acquisti in promozione', /promo|coupon/], ['Marca del negozio o altre marche', /\bmarc|brand/], ['Giorno e fascia oraria', /giorno pref|fascia oraria/], PAGA]],
+    ecommerce: [[['Ordini in 12 mesi', /_n12/], ['Giorni dall’ultimo ordine', /_ultimo|giorni_ultimo/], ['Andamento degli ordini', /_andamento|calo/], ['Visite senza acquisto', /visit|session/], ['Resi', /\bres[oi]\b|return/], ['Clic sulle email', /clic|click/]],
+      [['Categoria preferita', /categoria pref|categor/], ['Acquisti con coupon', /coupon|promo/], ['App o sito', /\bapp\b|dispositivo|device/], ['Spedizione rapida o gratuita', /spedizion|shipping/], PAGA, ['Canale di ingresso', /^canale /]]],
+    banche: [[['Andamento del saldo', /calo|variazione ?saldo/], ['Operazioni al mese', /operazion|transaz|moviment/], ['Accredito dello stipendio', /accredito|stipend/], DIGI, ['Reclami', /reclami|ticket/], ['Prodotti attivati', /n_prodotti/]],
+      [['Filiale, app o telefono', /filiale|^canale /], ['Carta di credito o di debito', /\bcarta|card/], ['Risparmio o investimento', /risparm|invest/], ['Documenti digitali o cartacei', /fattura_digitale|document/], ['Profilo di rischio dichiarato', /profilo/]]],
+    assicurazioni: [[['Sinistri in 12 mesi', /sinistr|claim/], RITARDI, ['Polizze attivate', /n_prodotti/], ['Modifiche alle coperture', /cambi_prodotto|modific/], ['Richieste di preventivo', /preventiv/]],
+      [['Tipo di polizza', /^prodotto /], ['Agente, telefono o online', /^canale /], ['Premio annuale o a rate', /vincolo|frazion|\brate\b/], ['Garanzie aggiuntive', /garanz|opzion/], ['Franchigia alta o bassa', /franchig/], PAGA]],
+    abbonamenti: [[['Accessi in 12 mesi', /accessi_|login/], ['Andamento degli accessi', /_andamento|calo/], ['Funzioni usate', /funzion|feature|integrazion/], ['Guida iniziale completata', /guida/], ['Ticket', /ticket|reclami/]],
+      [['Piano scelto', /^prodotto /], ['Pagamento mensile o annuale', /vincolo/], ['Rinnovo automatico', /rinnovo ?auto|auto ?renew/], ['App o web', /\bapp\b|dispositivo|device/], ['Canale di ingresso', /^canale /], PAGA]],
+    altro: [[['Acquisti in 12 mesi', /_n12|_n\b/], ['Giorni dall’ultimo acquisto', /_ultimo|giorni_ultimo/], ['Andamento della spesa', /_andamento|calo/], ASSIST, RITARDI, ['Uso digitale', /area_web|digitale/]],
+      [['Prodotto scelto', /^prodotto /], ['Canale di acquisto', /^canale /], PAGA, ['Contratto mensile o annuale', /vincolo/], ['Acquisti in promozione', /promo|coupon/], ['Documenti digitali o cartacei', /fattura_digitale/]]],
+  }
+  for (const k in esempi) root.LumeSettori[k].esempi = { comportamento: esempi[k][0], preferenze: esempi[k][1] }
+  const traccia = X => `${X.ruolo || ''} ${X.segnale || ''} ${X.k} ${X.l}`.toLowerCase()
+  // che cosa esprime una variabile trovata nei dati: 'comportamento' (che cosa fa), 'preferenze' (che cosa sceglie o dichiara), null (chi e', quanto vale, dove sta, condizioni decise dall'azienda)
+  const PREF = /^(canale|prodotto|metodo_pagamento|fattura_digitale|prezzo_variabile|nps)$/, FA = /^(reclami|ticket|cambi_prodotto|n_prodotti|insoluti|solleciti|var_consumo|area_web)$/, NO = /^(anzianita|ricavo|margine|sconto|rettifiche|giorni_scadenza|tipo_cliente|eta|fascia_eta|gap_prezzo|regione|provincia|comune|dist_concorrente|dist_punto)$/
+  root.LumeEsprime = X => {
+    const r = X.ruolo || '', t = traccia(X)
+    if (X.presenza || NO.test(r)) return null
+    if (PREF.test(r)) return 'preferenze'
+    if (FA.test(r) || X.fam === 'comportamento' || /_(n12|ultimo|andamento|mesizero|medio|varieta|variabilita)$/.test(X.k)) return 'comportamento'
+    if (/premio|prezz|price|canone|tariff|income|reddito/.test(t)) return null                                       // condizioni e reddito, non scelte
+    if (/vincolo|assistenza /.test(X.segnale + ' ') || X.fam === 'prodotto' || /soddisfazion|satisfaction|punto ?vendita|negozio|filiale|\bstore\b|branch|\bcarta|\bcard\b|reparto|categoria pref|coupon|promo|lingua/.test(t)) return 'preferenze'
+    if (/calo|guida|digitale|recenza|reclami|pagamenti/.test(X.segnale) || /accredito|stipend|integrazion|funzion|\bres[oi]\b|visit|session|clic|accessi|login|utilizz|usage|minut/.test(t)) return 'comportamento'
+    return X.fam === 'canale' ? 'preferenze' : null
+  }
+  root.LumeTraccia = traccia
 
   // ── studi: che cosa e' stato misurato, dove, con quale risultato
   const S = {

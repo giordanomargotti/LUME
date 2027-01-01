@@ -80,6 +80,11 @@ details.mini[open] { padding-bottom: 26px; }
 .pastiglie button:hover { border-color: var(--accent); }
 .pastiglie.scelta button[aria-pressed="false"] { color: var(--ink); border-style: solid; text-decoration: none; }
 .pastiglie.scelta button[aria-pressed="true"] { background: var(--ink); color: var(--white); border-color: var(--ink); }
+.pastiglie span { font: 400 var(--t-xs)/1.3 var(--sans); color: var(--ink-2); border: 1px solid var(--cream-line); padding: 7px 10px; }
+.pastiglie span.si { background: var(--ink); color: var(--white); border-color: var(--ink); }
+.corpo > details.mini { margin-top: 22px; }
+details.mini > summary .info:empty { display: none; }
+@media (max-width: 760px) { #p-comportamento > summary { font-size: 1.0625rem; } #p-comportamento .info { display: none; } }
 .riga-titolo { font-size: var(--t-s); font-weight: 600; margin-bottom: 9px; }
 .avvisi { display: grid; gap: 5px; font-size: var(--t-s); color: var(--ink-2); margin: 0; padding-left: 18px; }
 
