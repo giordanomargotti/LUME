@@ -1,11 +1,16 @@
-/* Lume Insight — dai risultati di ETL, clustering e score alle azioni di retention.
+/* Lume Insight — dall'incrocio fra score e personas alle azioni di retention, al massimo 5.
    valore = margine annuo atteso; margine a rischio = probabilita' di churn × margine
-   segnali per cliente → un segnale principale → insight ordinati per margine a rischio
+   matrice: personas × fasce di rischio. Ogni cliente da contattare riceve una sola azione:
+     1. ha un reclamo: soluzione prima di ogni offerta
+     2. la sua persona e' piu' a rischio della media e ha un problema da risolvere prima: l'azione della persona
+     3. altrimenti: l'azione sul motivo che pesa di piu' nel suo score
+   piu' di 5 azioni: esce quella con meno margine a rischio, i suoi clienti passano al motivo successivo
    test: contatto si'/no con gruppo di controllo casuale, numerosita' e differenza minima rilevabile
    lista contatti: consensi, blacklist, recapiti, contatti recenti e pratiche aperte applicati alla fine */
 (function (root) {
   'use strict'
-  const AZ = () => root.LumeAzioni, ST = () => root.LumeStudi
+  const AZ = () => root.LumeAzioni, MO = () => root.LumeMotivi, ST = () => root.LumeStudi
+  const MAXAZ = 5, MINAZ = 20, CALDA = 1.15      // azioni, clienti per azione, rischio della persona rispetto alla media
   const IPOTESI = { telefono: 5, email: .10, trattenuti: 10, controllo: 20, margine: 20, medio: 100 }
   const GIORNO = 864e5
   const rng = seme => { let a = seme >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
@@ -26,11 +31,13 @@
     M.fill(ip.medio); return { M, fonte: 'medio' }
   }
 
-  // ── segnali: condizione su una variabile, verificata sul churn osservato
+  // ── segnali: condizione su una variabile, verificata sul churn osservato. Ogni segnale e' un motivo di LumeMotivi
   const AUTO = /domicil|\brid\b|\bsdd\b|addebito|automatic|direct.?debit|carta|credit card/i
-  function segnali(E, S) {
+  function segnali(E) {
     const V = k => E.variabili.find(X => (X.ruolo === k || X.k === k) && X.a), out = [], tr = []; for (let i = 0; i < E.N; i++) if (E.addestra[i]) tr.push(i)
     let U = 0; for (const i of tr) U += E.y[i]; const base = U / tr.length
+    const anz = V('anzianita'), anni = i => anz ? anz.ora[i] : null, sotto = (i, a) => anni(i) != null && anni(i) < a
+    // ora = true quando si assegna l'azione: secondo prodotto non nel primo anno, contratto piu' lungo non nei primi 3 mesi, conferma dopo la vendita solo nel primo anno
     const metti = (id, X, prova, dett = '') => {
       if (!X || X.leakage) return
       let n = 0, u = 0; for (const i of tr) if (prova(X.v[i], i, false)) { n++; u += E.y[i] }
@@ -45,7 +52,7 @@
     metti('reclami', V('reclami'), x => x >= 1); metti('reclami', V('ticket'), x => x >= 3); metti('reclami', V('nps'), x => x != null && x <= 6)
     metti('nuovo', V('anzianita'), x => x != null && x < 1)
     metti('calo', V('var_consumo'), x => x != null && x <= -25)
-    metti('mono', V('n_prodotti'), (x, i) => x === 1)
+    metti('mono', V('n_prodotti'), (x, i, ora) => x === 1 && !(ora && sotto(i, 1)))
     metti('pagamenti', V('insoluti'), x => x > 0); metti('pagamenti', V('solleciti'), x => x >= 1)
     const mp = V('metodo_pagamento'); if (mp) metti('manuale', mp, x => x != null && !AUTO.test(x))
     metti('digitale', V('area_web'), x => x === 0); metti('digitale', V('fattura_digitale'), x => x === 0)
@@ -53,12 +60,12 @@
       if (!X.a || X.uso === 'no' && !/IV|ripete/.test(X.perche || '') || X.ruolo) continue
       if (X.tipo === 'categoria') {
         const L = X.a.nomi.map((nome, c) => ({ nome, n: X.a.n[c], p: X.a.n[c] ? X.a.usciti[c] / X.a.n[c] : 0 })).filter(z => z.n >= 50 && z.nome !== 'vuoto').sort((a, b) => b.p - a.p), top = L[0]; if (!top) continue
-        if (X.segnale === 'vincolo') { const l = L.find(z => /month|mensil|nessun|senza|no\b/i.test(z.nome)); if (l) metti('vincolo', X, x => x === l.nome, l.nome) }
-        else if (X.segnale === 'assistenza') { const l = L.find(z => /^no$/i.test(z.nome)); if (l) metti('assistenza', X, x => x === l.nome, X.l) }
+        if (X.segnale === 'vincolo') { const l = L.find(z => /month|mensil|nessun|senza|no\b/i.test(z.nome)); if (l) metti('vincolo', X, (x, i, ora) => x === l.nome && !(ora && sotto(i, .25)), l.nome) }
+        else if (X.segnale === 'assistenza') { const l = L.find(z => /^no$/i.test(z.nome)); if (l) metti('assistenza', X, (x, i, ora) => x === l.nome && !(ora && sotto(i, 1)), X.l) }
         else if (X.fam === 'prodotto') metti('prodotto', X, x => x === top.nome, `${X.l}: ${top.nome}`)
       } else if (X.tipo === 'sino') {
         if (X.segnale === 'inattivo') metti('recenza', X, x => x === 0, X.l)
-        else if (X.segnale === 'assistenza') metti('assistenza', X, x => x === 0, X.l)
+        else if (X.segnale === 'assistenza') metti('assistenza', X, (x, i, ora) => x === 0 && !(ora && sotto(i, 1)), X.l)
         else if (X.segnale === 'digitale') metti('digitale', X, x => x === 0, X.l)
         else if (X.segnale === 'guida') metti('guida', X, x => x === 0)
         else if (X.segnale === 'reclami') metti('reclami', X, x => x === 1, X.l)
@@ -71,7 +78,7 @@
         else if (X.segnale === 'pagamenti') metti('pagamenti', X, x => x > 0, X.l)
       }
     }
-    for (const k of ['canale', 'prodotto']) { const X = V(k); if (!X || X.tipo !== 'categoria') continue; const L = X.a.nomi.map((nome, c) => ({ nome, n: X.a.n[c], p: X.a.n[c] ? X.a.usciti[c] / X.a.n[c] : 0 })).filter(z => z.n >= 50 && z.nome !== 'vuoto').sort((a, b) => b.p - a.p)[0]; if (L) metti(k === 'canale' ? 'ingresso' : 'prodotto', X, x => x === L.nome, L.nome) }
+    for (const k of ['canale', 'prodotto']) { const X = V(k); if (!X || X.tipo !== 'categoria') continue; const L = X.a.nomi.map((nome, c) => ({ nome, n: X.a.n[c], p: X.a.n[c] ? X.a.usciti[c] / X.a.n[c] : 0 })).filter(z => z.n >= 50 && z.nome !== 'vuoto').sort((a, b) => b.p - a.p)[0]; if (L) metti(k === 'canale' ? 'ingresso' : 'prodotto', X, k === 'canale' ? (x, i, ora) => x === L.nome && !(ora && anni(i) >= 1) : x => x === L.nome, L.nome) }
     const dc = V('dist_concorrente'), dp = V('dist_punto'); if (dc) metti('concorrente', dc, (x, i) => x != null && x <= 1 && (!dp || dp.v[i] == null || x < dp.v[i]))
     return { base, lista: out.filter(s => s.ok).sort((a, b) => b.chi - a.chi), scartati: out.filter(s => !s.ok) }
   }
@@ -79,42 +86,50 @@
   // ── contributi del modello per variabile, per scegliere il segnale principale di ogni cliente
   function contributi(S, i) { const p = S.P.p, m = new Map(); for (const c of S.coefficienti) { const v = c.b * (S.XT[i * p + c.j] - c.mu) / c.sd; m.set(c.X, (m.get(c.X) || 0) + v) } return m }
 
-  function calcola(E, S, G, ip0 = {}) {
+  function calcola(E, S, G, ip0 = {}, N = null) {
     const ip = { ...IPOTESI, ...ip0 }, n = E.N, attivi = []; for (let i = 0; i < n; i++) if (E.y[i] === 0) attivi.push(i)
-    const { M, fonte } = valore(E, ip), p = S.p, r = ip.trattenuti / 100, soglia = mediana(attivi.map(i => M[i]))
-    const alto = i => fonte !== 'medio' && M[i] > soglia
-    // rischio × valore
-    const matrice = {}; for (const f of ['Alto', 'Medio', 'Basso']) for (const v of ['alto', 'basso']) matrice[f + v] = { n: 0, rischio: 0 }
-    for (const i of attivi) { const c = matrice[S.fascia[i] + (alto(i) ? 'alto' : 'basso')]; c.n++; c.rischio += p[i] * M[i] }
-    // canale: telefono se il guadagno atteso supera il costo della chiamata, altrimenti email; sotto il costo dell'email nessun contatto
+    const { M, fonte } = valore(E, ip), p = S.p, r = ip.trattenuti / 100, g = i => G ? G.labOra[i] : 0
+    // ── personas × fasce di rischio. indice = quota ad alto e medio rischio ÷ quota fra tutti i clienti attivi
+    const righe = Array.from({ length: G ? G.k : 1 }, () => ({ n: 0, rischio: 0, Alto: { n: 0, rischio: 0, az: {} }, Medio: { n: 0, rischio: 0, az: {} }, Basso: { n: 0, rischio: 0, az: {} } })), tutti = { Alto: 0, Medio: 0, Basso: 0 }
+    for (const i of attivi) { const R = righe[g(i)], c = R[S.fascia[i]], w = p[i] * M[i]; R.n++; c.n++; R.rischio += w; c.rischio += w; tutti[S.fascia[i]]++ }
+    for (const f in tutti) tutti[f] /= attivi.length || 1
+    const media30 = tutti.Alto + tutti.Medio
+    righe.forEach((R, j) => { const a = R.Alto.n + R.Medio.n; R.quota = R.n ? a / R.n : 0; R.indice = media30 ? R.quota / media30 : 0; R.prima = N && N[j] && R.indice >= CALDA && a >= MINAZ ? N[j].prima : null })
+    // ── canale: telefono se il guadagno atteso supera il costo della chiamata, altrimenti email; sotto il costo dell'email nessun contatto
     const filtro = filtri(E), soloEmail = filtro.manca('telefono') && !filtro.manca('email')      // se c'e' solo il consenso per l'email non si telefona
-    const canale = i => { if (S.fascia[i] === 'Basso') return null; const g = p[i] * r * M[i]; return g > ip.telefono && !soloEmail ? 'telefono' : g > ip.email ? 'email' : null }
-    const seg = segnali(E, S), scelta = new Array(n).fill(null), can = new Array(n).fill(null)
+    const canale = i => { if (S.fascia[i] === 'Basso') return null; const v = p[i] * r * M[i]; return v > ip.telefono && !soloEmail ? 'telefono' : v > ip.email ? 'email' : null }
+    // ── azioni possibili per ogni cliente, dalla prima all'ultima
+    const seg = segnali(E), scelta = new Array(n).fill(null), can = new Array(n).fill(null), cand = new Map()
     for (const i of attivi) {
       const c = canale(i); if (!c) continue; can[i] = c
-      const C = contributi(S, i); let top = null, pt = -Infinity
-      for (const s of seg.lista) { if (!s.prova(s.X.ora[i], i, true)) continue; const k = C.get(s.X), peso = k != null && k > 0 ? k : .15 * Math.log(s.rapporto); if (peso > pt) { pt = peso; top = s } }
-      scelta[i] = top
+      const C = contributi(S, i), L = []
+      for (const s of seg.lista) { if (!s.prova(s.X.ora[i], i, true)) continue; const k = C.get(s.X); L.push({ az: MO()[s.id].az, s, peso: k != null && k > 0 ? k : .15 * Math.log(s.rapporto) }) }
+      L.sort((a, b) => b.peso - a.peso)
+      const prima = righe[g(i)].prima; if (prima) L.unshift({ az: prima, persona: g(i) })
+      const q = L.findIndex(z => z.az === 'reclami'); if (q > 0) L.unshift(L.splice(q, 1)[0])
+      cand.set(i, L)
     }
-    const insight = []
-    for (const s of seg.lista) {
-      const I = attivi.filter(i => scelta[i] === s); if (I.length < 20) continue
-      insight.push(scheda(s, I))
+    // ── al massimo 5 azioni: esce quella con meno margine a rischio e i suoi clienti passano al motivo successivo
+    const aperte = new Set(Object.keys(AZ()))
+    for (;;) {
+      const T = new Map(); for (const [i, L] of cand) { const c = scelta[i] = L.find(z => aperte.has(z.az)) || null; if (!c) continue; const t = T.get(c.az) || [0, 0]; t[0] += p[i] * M[i]; t[1]++; T.set(c.az, t) }
+      const ord = [...T].sort((a, b) => a[1][0] - b[1][0]), via = ord.find(([, t]) => t[1] < MINAZ) || (ord.length > MAXAZ ? ord[0] : null)
+      if (!via) break; aperte.delete(via[0])
     }
-    function scheda(s, I) {
+    const per = new Map(); for (const [i] of cand) if (scelta[i]) { const z = scelta[i].az; if (!per.has(z)) per.set(z, []); per.get(z).push(i); const c = righe[g(i)][S.fascia[i]].az; c[z] = (c[z] || 0) + 1 }
+    const insight = [...per].map(([az, I]) => scheda(az, I)).sort((a, b) => b.rischio - a.rischio)
+    function scheda(id, I) {
       const tel = I.filter(i => can[i] === 'telefono').length, pm = media(I.map(i => p[i])), rischio = I.reduce((a, i) => a + p[i] * M[i], 0), ok = I.filter(i => !filtro.motivo(i, can[i]))
-      const ctrl = Math.round(ok.length * ip.controllo / 100), cont = ok.length - ctrl, q = cont / (ok.length || 1), costo = ok.reduce((a, i) => a + (can[i] === 'telefono' ? ip.telefono : ip.email), 0) * q, guad = ok.reduce((a, i) => a + p[i] * r * M[i], 0) * q
-      const gruppi = new Map(); if (G) for (const i of I) gruppi.set(G.labOra[i], (gruppi.get(G.labOra[i]) || 0) + 1)
-      const g = [...gruppi].sort((a, b) => b[1] - a[1])[0], mm = media(ok.map(i => M[i]))
-      return { id: s.id, segnale: s, clienti: I, n: I.length, alti: I.filter(i => S.fascia[i] === 'Alto').length, medi: I.filter(i => S.fascia[i] === 'Medio').length, telefono: tel, email: I.length - tel, prob: pm, rischio, churn: s.churn, base: seg.base, contattabili: ok.length, contatto: cont, controllo: ctrl, minima: differenzaMinima(pm, cont, ctrl), costo, guadagno: guad, netto: guad - costo, pareggio: mm > 0 && cont ? costo / cont / mm : null, gruppo: g ? { g: g[0], quota: g[1] / I.length } : null }
+      const ctrl = Math.round(ok.length * ip.controllo / 100), cont = ok.length - ctrl, q = cont / (ok.length || 1), costo = ok.reduce((a, i) => a + (can[i] === 'telefono' ? ip.telefono : ip.email), 0) * q, guad = ok.reduce((a, i) => a + p[i] * r * M[i], 0) * q, mm = media(ok.map(i => M[i]))
+      const pers = new Map(), mot = new Map(); for (const i of I) { pers.set(g(i), (pers.get(g(i)) || 0) + 1); const c = scelta[i], k = c.persona != null ? 'p' + c.persona : c.s.id; if (!mot.has(k)) mot.set(k, { n: 0, ...(c.persona != null ? { persona: c.persona, churn: righe[c.persona].quota, base: media30 } : { s: c.s, churn: c.s.churn, base: seg.base }) }); mot.get(k).n++ }
+      return { id, clienti: I, n: I.length, alti: I.filter(i => S.fascia[i] === 'Alto').length, medi: I.filter(i => S.fascia[i] === 'Medio').length, telefono: tel, email: I.length - tel, prob: pm, rischio, contattabili: ok.length, contatto: cont, controllo: ctrl, minima: differenzaMinima(pm, cont, ctrl), costo, guadagno: guad, netto: guad - costo, pareggio: mm > 0 && cont ? costo / cont / mm : null,
+        motivi: [...mot.values()].sort((a, b) => b.n - a.n), personas: G ? [...pers].map(([j, q]) => ({ g: j, n: q, quota: q / I.length })).sort((a, b) => b.n - a.n) : [] }
     }
-    insight.sort((a, b) => b.rischio - a.rischio)
-    // win-back: usciti che la retention poteva trattenere
+    // win-back: usciti che la retention poteva trattenere. Non hanno score, quindi restano fuori dalle 5 azioni
     const usciti = []; for (let i = 0; i < n; i++) if (E.y[i] === 1) usciti.push(i)
     let ritorno = null
     if (usciti.length >= 30) { const mot = new Map(); if (E.motivo) for (const i of usciti) if (E.motivo[i] != null) mot.set(E.motivo[i], (mot.get(E.motivo[i]) || 0) + 1); ritorno = { id: 'uscito', n: usciti.length, perso: usciti.reduce((a, i) => a + M[i], 0), motivi: [...mot].sort((a, b) => b[1] - a[1]) } }
-    const senza = attivi.filter(i => can[i] && !scelta[i]).length, contatti = attivi.filter(i => can[i]).length
-    return { ip, fonte, soglia, M, matrice, segnali: seg, insight: insight.slice(0, 5), altri: insight.slice(5), ritorno, scelta, canale: can, filtro, attivi, contatti, senza, rischio: attivi.reduce((a, i) => a + p[i] * M[i], 0) }
+    return { ip, fonte, M, matrice: { righe, tutti }, segnali: seg, insight, ritorno, scelta, canale: can, filtro, attivi, contatti: cand.size, senza: [...cand.keys()].filter(i => !scelta[i]).length, rischio: attivi.reduce((a, i) => a + p[i] * M[i], 0) }
   }
 
   // ── filtri della lista finale: consenso del canale, blacklist, recapito, contatto recente, pratica aperta
@@ -137,13 +152,14 @@
   // ── lista contatti: ordinata per margine a rischio, controllo estratto a caso dentro ogni fascia e gruppo
   function lista(E, S, G, R) {
     const r = rng(20261230 + E.N), dentro = [], fuori = [], strati = new Map()
-    for (const i of R.attivi) { const c = R.canale[i]; if (!c || !R.scelta[i]) continue; const m = R.filtro.motivo(i, c); if (m) { fuori.push({ i, motivo: m }); continue } dentro.push(i); const k = `${R.scelta[i].id}|${S.fascia[i]}|${G ? G.labOra[i] : 0}`; if (!strati.has(k)) strati.set(k, []); strati.get(k).push(i) }
+    for (const i of R.attivi) { const c = R.canale[i]; if (!c || !R.scelta[i]) continue; const m = R.filtro.motivo(i, c); if (m) { fuori.push({ i, motivo: m }); continue } dentro.push(i); const k = `${R.scelta[i].az}|${S.fascia[i]}|${G ? G.labOra[i] : 0}`; if (!strati.has(k)) strati.set(k, []); strati.get(k).push(i) }
     const ctrl = new Set(); let resto = 0
     for (const I of strati.values()) { for (let a = I.length - 1; a > 0; a--) { const b = Math.floor(r() * (a + 1)), t = I[a]; I[a] = I[b]; I[b] = t } const q = I.length * R.ip.controllo / 100 + resto, k = Math.floor(q); resto = q - k; I.slice(0, k).forEach(i => ctrl.add(i)) }
     dentro.sort((a, b) => S.p[b] * R.M[b] - S.p[a] * R.M[a])
     return { dentro, fuori, controllo: ctrl }
   }
-  const azione = (id, settore) => { const A = AZ()[id]; return { ...A, testo: A.a[settore] || A.a.tutti, studio: (settore in A.s ? A.s[settore] : A.s.tutti) || null } }
+  const del = (x, settore) => typeof x === 'string' ? x : x[settore] || x.tutti
+  const azione = (id, settore) => { const A = AZ()[id]; return { id, nome: del(A.nome, settore), m: del(A.m, settore), testo: del(A.a, settore), studio: (settore in A.s ? A.s[settore] : A.s.tutti) || null } }
   const primoTest = settore => ST().primo[settore] || ST().primo.tutti
 
   root.LumeInsight = { IPOTESI, calcola, lista, azione, primoTest, clientiPerGruppo, differenzaMinima, valore, segnali, contributi }
