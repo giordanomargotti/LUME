@@ -479,24 +479,24 @@
   }
 
   // ── nomi: dalle 2-3 variabili con lo scostamento maggiore. Prima azione per ogni profilo;
-  //    prima = profilo con un problema da risolvere prima di ogni offerta, con l'azione che lo affronta (LumeAzioni)
+  //    fissa = azione fissa del profilo (LumeAzioni): vale per i suoi clienti a rischio, qualunque sia il motivo nello score
   const t = (o) => o
   const NOMIG = {
     stabile: { nome: 'Alto valore stabile', p: t({ valore: 1, anzianita: .8, calo: -.2 }), min: { valore: .4 }, azione: 'Mantenere il servizio, vantaggi non legati allo sconto', look: { capelli: 'raccolti', colore: '#3B2F2A', stella: 1 } },
-    incalo: { nome: 'Alto valore in calo', p: t({ valore: .8, calo: 1 }), min: { valore: .3, calo: .5 }, azione: 'Contatto personale, ricerca della causa', prima: 'calo', look: { capelli: 'corti', colore: '#3B2F2A', cravatta: 1 } },
-    nuovo: { nome: 'Nuovo da attivare', p: t({ anzianita: -1, prodotti: -.2 }), min: { anzianita: -.5 }, azione: 'Guida iniziale nei primi 90 giorni', prima: 'nuovo', look: { capelli: 'ciuffo', colore: '#7A4E2D' } },
+    incalo: { nome: 'Alto valore in calo', p: t({ valore: .8, calo: 1 }), min: { valore: .3, calo: .5 }, azione: 'Contatto personale, ricerca della causa', fissa: 'calo', look: { capelli: 'corti', colore: '#3B2F2A', cravatta: 1 } },
+    nuovo: { nome: 'Nuovo da attivare', p: t({ anzianita: -1, prodotti: -.2 }), min: { anzianita: -.5 }, azione: 'Guida iniziale nei primi 90 giorni', fissa: 'nuovo', look: { capelli: 'ciuffo', colore: '#7A4E2D' } },
     multi: { nome: 'Multiprodotto', p: t({ prodotti: 1 }), min: { prodotti: .5 }, azione: 'Vantaggi legati al numero di prodotti', look: { capelli: 'lunghi', colore: '#151412' } },
-    mono: { nome: 'Monoprodotto con potenziale', p: t({ prodotti: -.8, anzianita: .4, problemi: -.3, pagamenti: -.2 }), min: { prodotti: -.2 }, azione: 'Proposta del secondo prodotto', look: { capelli: 'corti', colore: '#7A4E2D' } },
-    prezzo: { nome: 'Sensibile al prezzo', p: t({ prezzo: 1 }), min: { prezzo: .5 }, azione: 'Verifica del prezzo rispetto al mercato', look: { capelli: 'lunghi', colore: '#7A4E2D' } },
+    mono: { nome: 'Monoprodotto con potenziale', p: t({ prodotti: -.8, anzianita: .4, problemi: -.3, pagamenti: -.2 }), min: { prodotti: -.2 }, azione: 'Proposta del secondo prodotto', fissa: 'mono', look: { capelli: 'corti', colore: '#7A4E2D' } },
+    prezzo: { nome: 'Sensibile al prezzo', p: t({ prezzo: 1 }), min: { prezzo: .5 }, azione: 'Verifica del prezzo rispetto al mercato', fissa: 'rinnovo', look: { capelli: 'lunghi', colore: '#7A4E2D' } },
     digitale: { nome: 'Digitale autonomo', p: t({ digitale: 1, problemi: -.3 }), min: { digitale: .4 }, azione: 'Contatto via app o email', look: { capelli: 'raccolti', colore: '#7A4E2D', cuffie: 1 } },
     assistito: { nome: 'Assistito tradizionale', p: t({ digitale: -1, anzianita: .2 }), min: { digitale: -.4 }, azione: 'Contatto per telefono o in sede', look: { capelli: 'raccolti', colore: '#B9B4AC', occhiali: 1 } },
-    problemi: { nome: 'Con problemi aperti', p: t({ problemi: 1 }), min: { problemi: .5 }, azione: 'Soluzione del problema prima di ogni offerta', prima: 'reclami', look: { capelli: 'calvo', colore: '#3B2F2A', occhiali: 1 } },
-    pagamenti: { nome: 'Pagamenti irregolari', p: t({ pagamenti: 1 }), min: { pagamenti: .5 }, azione: 'Promemoria, addebito automatico, piano di rientro', prima: 'pagamenti', look: { capelli: 'ciuffo', colore: '#151412' } },
+    problemi: { nome: 'Con problemi aperti', p: t({ problemi: 1 }), min: { problemi: .5 }, azione: 'Soluzione del problema prima di ogni offerta', fissa: 'reclami', look: { capelli: 'calvo', colore: '#3B2F2A', occhiali: 1 } },
+    pagamenti: { nome: 'Pagamenti irregolari', p: t({ pagamenti: 1 }), min: { pagamenti: .5 }, azione: 'Promemoria, addebito automatico, piano di rientro', fissa: 'pagamenti', look: { capelli: 'ciuffo', colore: '#151412' } },
     occasionale: { nome: 'Occasionale', p: t({ frequenza: -1, valore: -.6, recenza: .2 }), min: { frequenza: -.3 }, azione: 'Comunicazioni a basso costo', look: { capelli: 'corti', colore: '#151412' } },
     frequente: { nome: 'Acquisti frequenti', p: t({ frequenza: 1, valore: .5, recenza: -.4 }), min: { frequenza: .5 }, azione: 'Vantaggi per chi compra spesso, senza sconti generici', look: { capelli: 'lunghi', colore: '#3B2F2A', stella: 1 } },
     abituale: { nome: 'Abituale attivo', p: t({ anzianita: .6, recenza: -1, frequenza: .5 }), min: { recenza: -.35 }, azione: 'Mantenere il servizio, nessuna offerta di retention', look: { capelli: 'raccolti', colore: '#3B2F2A' } },
     storico: { nome: 'Di lunga data', p: t({ anzianita: 1, calo: -.2 }), min: { anzianita: .5 }, azione: 'Mantenere il servizio, avviso prima di ogni cambio di condizioni', look: { capelli: 'corti', colore: '#B9B4AC', occhiali: 1 } },
-    inattivo: { nome: 'Inattivo', p: t({ recenza: 1, frequenza: -.4 }), min: { recenza: .6 }, azione: 'Un tentativo di riattivazione', prima: 'recenza', look: { capelli: 'corti', colore: '#B9B4AC' } },
+    inattivo: { nome: 'Inattivo', p: t({ recenza: 1, frequenza: -.4 }), min: { recenza: .6 }, azione: 'Un tentativo di riattivazione', fissa: 'recenza', look: { capelli: 'corti', colore: '#B9B4AC' } },
   }
   const TRATTO = { ricavo: ['valore', 1], margine: ['valore', 1], anzianita: ['anzianita', 1], n_prodotti: ['prodotti', 1], reclami: ['problemi', 1], ticket: ['problemi', 1], rettifiche: ['problemi', 1], insoluti: ['pagamenti', 1], solleciti: ['pagamenti', 1], area_web: ['digitale', 1], fattura_digitale: ['digitale', 1], var_consumo: ['calo', -1], cambi_prodotto: ['prezzo', 1], sconto: ['prezzo', 1], prezzo_variabile: ['prezzo', .5], acquisti_n12: ['frequenza', 1], accessi_n12: ['frequenza', 1], acquisti_ultimo: ['recenza', 1], accessi_ultimo: ['recenza', 1], giorni_ultimo: ['recenza', 1], acquisti_andamento: ['calo', -1] }
   const trattoDi = X => TRATTO[X.ruolo] || TRATTO[X.k] || (X.segnale === 'calo' ? ['calo', -1] : X.segnale === 'reclami' ? ['problemi', 1] : X.segnale === 'recenza' ? ['recenza', 1] : X.segnale === 'digitale' ? ['digitale', 1] : X.segnale === 'inattivo' && X.tipo === 'sino' ? ['recenza', -1] : X.fam === 'valore' && /balance|saldo|charges|spesa|importo/.test(X.k) ? ['valore', 1] : null)
@@ -518,7 +518,7 @@
     const visti = new Set()
     return Array.from({ length: k }, (_, i) => {
       const id = scelto[i], alt = prove.filter(p => p[1] === i && p[2] !== id).map(p => NOMIG[p[2]].nome); let nome = id ? NOMIG[id].nome : composto(i); if (visti.has(nome)) nome = composto(i); if (visti.has(nome)) nome += ` ${i + 1}`; visti.add(nome)
-      const c = composto(i); return { id: id || null, codice: 'C' + (i + 1), nome, prima: id ? NOMIG[id].prima || null : Z[i].calo >= .8 ? 'calo' : null, alternativa: alt[0] || (c !== nome ? c : ''), azione: id ? NOMIG[id].azione : azioneDi(i) || (tratti(i)[0] && raro(tratti(i)[0].X) && tratti(i)[0].z > 0 ? 'Contatto a pratica chiusa, per verificare la soddisfazione' : null) || AZF[(tratti(i)[0] || { X: {} }).X.fam] || 'Comunicazione standard e controllo dello score', look: id ? NOMIG[id].look : [{ capelli: 'corti', colore: '#3B2F2A' }, { capelli: 'lunghi', colore: '#3B2F2A' }, { capelli: 'raccolti', colore: '#151412' }, { capelli: 'ciuffo', colore: '#B9B4AC' }][i % 4], tratti: tratti(i).slice(0, 3).map(x => ({ X: x.X, z: x.z, testo: frase(x) })) }
+      const c = composto(i); return { id: id || null, codice: 'C' + (i + 1), nome, fissa: id ? NOMIG[id].fissa || null : Z[i].calo >= .8 ? 'calo' : null, alternativa: alt[0] || (c !== nome ? c : ''), azione: id ? NOMIG[id].azione : azioneDi(i) || (tratti(i)[0] && raro(tratti(i)[0].X) && tratti(i)[0].z > 0 ? 'Contatto a pratica chiusa, per verificare la soddisfazione' : null) || AZF[(tratti(i)[0] || { X: {} }).X.fam] || 'Comunicazione standard e controllo dello score', look: id ? NOMIG[id].look : [{ capelli: 'corti', colore: '#3B2F2A' }, { capelli: 'lunghi', colore: '#3B2F2A' }, { capelli: 'raccolti', colore: '#151412' }, { capelli: 'ciuffo', colore: '#B9B4AC' }][i % 4], tratti: tratti(i).slice(0, 3).map(x => ({ X: x.X, z: x.z, testo: frase(x) })) }
     })
   }
 

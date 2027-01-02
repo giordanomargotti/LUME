@@ -1,8 +1,8 @@
 /* Lume Insight — dall'incrocio fra score e personas alle azioni di retention, al massimo 5.
    valore = margine annuo atteso; margine a rischio = probabilita' di churn × margine
    matrice: personas × fasce di rischio. Ogni cliente da contattare riceve una sola azione:
-     1. ha un reclamo: soluzione prima di ogni offerta
-     2. la sua persona e' piu' a rischio della media e ha un problema da risolvere prima: l'azione della persona
+     1. ha un problema aperto, reclamo o ritardo di pagamento: prima la soluzione
+     2. la sua persona ha un'azione fissa: quella. Il secondo prodotto non a chi e' nel primo anno o ha il contratto in scadenza
      3. altrimenti: l'azione sul motivo che pesa di piu' nel suo score
    piu' di 5 azioni: esce quella con meno margine a rischio, i suoi clienti passano al motivo successivo
    test: contatto si'/no con gruppo di controllo casuale, numerosita' e differenza minima rilevabile
@@ -10,7 +10,7 @@
 (function (root) {
   'use strict'
   const AZ = () => root.LumeAzioni, MO = () => root.LumeMotivi, ST = () => root.LumeStudi
-  const MAXAZ = 5, MINAZ = 20, CALDA = 1.15      // azioni, clienti per azione, rischio della persona rispetto alla media
+  const MAXAZ = 5, MINAZ = 20      // azioni, clienti per azione
   const IPOTESI = { telefono: 5, email: .10, trattenuti: 10, controllo: 20, margine: 20, medio: 100 }
   const GIORNO = 864e5
   const rng = seme => { let a = seme >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 } }
@@ -94,19 +94,23 @@
     for (const i of attivi) { const R = righe[g(i)], c = R[S.fascia[i]], w = p[i] * M[i]; R.n++; c.n++; R.rischio += w; c.rischio += w; tutti[S.fascia[i]]++ }
     for (const f in tutti) tutti[f] /= attivi.length || 1
     const media30 = tutti.Alto + tutti.Medio
-    righe.forEach((R, j) => { const a = R.Alto.n + R.Medio.n; R.quota = R.n ? a / R.n : 0; R.indice = media30 ? R.quota / media30 : 0; R.prima = N && N[j] && R.indice >= CALDA && a >= MINAZ ? N[j].prima : null })
+    righe.forEach((R, j) => { const a = R.Alto.n + R.Medio.n; R.quota = R.n ? a / R.n : 0; R.indice = media30 ? R.quota / media30 : 0; R.fissa = N && N[j] ? N[j].fissa : null })
     // ── canale: telefono se il guadagno atteso supera il costo della chiamata, altrimenti email; sotto il costo dell'email nessun contatto
     const filtro = filtri(E), soloEmail = filtro.manca('telefono') && !filtro.manca('email')      // se c'e' solo il consenso per l'email non si telefona
     const canale = i => { if (S.fascia[i] === 'Basso') return null; const v = p[i] * r * M[i]; return v > ip.telefono && !soloEmail ? 'telefono' : v > ip.email ? 'email' : null }
     // ── azioni possibili per ogni cliente, dalla prima all'ultima
-    const seg = segnali(E), scelta = new Array(n).fill(null), can = new Array(n).fill(null), cand = new Map()
+    const campo = k => { const X = E.variabili.find(X => X.ruolo === k && X.a); return i => X ? X.ora[i] : null }, anni = campo('anzianita'), prodotti = campo('n_prodotti')
+    const seg = segnali(E), prima = [...seg.lista, ...seg.scartati].filter(s => s.id === 'pagamenti' || s.id === 'scadenza'), urgente = i => prima.some(s => s.prova(s.X.ora[i], i, true))
+    // secondo prodotto: a chi ne ha uno solo, dopo il primo anno, in regola con i pagamenti e senza contratto in scadenza
+    const adatta = (az, i) => az !== 'mono' || !((anni(i) != null && anni(i) < 1) || prodotti(i) > 1 || urgente(i))
+    const scelta = new Array(n).fill(null), can = new Array(n).fill(null), cand = new Map()
     for (const i of attivi) {
       const c = canale(i); if (!c) continue; can[i] = c
       const C = contributi(S, i), L = []
-      for (const s of seg.lista) { if (!s.prova(s.X.ora[i], i, true)) continue; const k = C.get(s.X); L.push({ az: MO()[s.id].az, s, peso: k != null && k > 0 ? k : .15 * Math.log(s.rapporto) }) }
+      for (const s of seg.lista) { if (!s.prova(s.X.ora[i], i, true) || (MO()[s.id].az === 'mono' && urgente(i))) continue; const k = C.get(s.X); L.push({ az: MO()[s.id].az, s, peso: k != null && k > 0 ? k : .15 * Math.log(s.rapporto) }) }
       L.sort((a, b) => b.peso - a.peso)
-      const prima = righe[g(i)].prima; if (prima) L.unshift({ az: prima, persona: g(i) })
-      const q = L.findIndex(z => z.az === 'reclami'); if (q > 0) L.unshift(L.splice(q, 1)[0])
+      const fissa = righe[g(i)].fissa; if (fissa && adatta(fissa, i)) L.unshift({ az: fissa, persona: g(i) })
+      for (const id of ['pagamenti', 'reclami']) { const q = L.findIndex(z => z.s && z.s.id === id); if (q > 0) L.unshift(L.splice(q, 1)[0]) }      // prima i problemi aperti: reclamo, poi ritardo di pagamento
       cand.set(i, L)
     }
     // ── al massimo 5 azioni: esce quella con meno margine a rischio e i suoi clienti passano al motivo successivo
